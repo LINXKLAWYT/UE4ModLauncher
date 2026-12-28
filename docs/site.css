@@ -1,0 +1,66 @@
+/* Estilo común de todas las páginas. Se carga después del <style> de cada una. */
+:root{
+  color-scheme:dark;
+  --bg:#0b0d11; --surface:#141821; --surface-2:#1c2330; --card:#141821; --line:#2a3342;
+  --ink:#eef1f6; --muted:#9aa3b5; --accent:#e8a33d; --accent-ink:#1a1206; --ok:#3ecf8e;
+  --code-bg:#1c2330; --warn:#2e2412; --warn-line:#a87a2c; --warn-ink:#f1d9ab;
+  --err:#f0808a; --ok-bg:#12291f; --err-bg:#3a1b20; --content-max:1160px;
+}
+body{background:radial-gradient(900px 480px at 85% -120px,rgba(232,163,61,.13),transparent 70%) no-repeat,var(--bg)}
+.bar{background:rgba(11,13,17,.82);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border-bottom:1px solid var(--line)}
+.bar-in{padding:12px 24px}
+.brand{display:inline-flex;align-items:center;gap:10px;font-size:16px}
+.brand::before{content:"";width:30px;height:30px;border-radius:8px;background:url(img/logo.webp) center/cover}
+.brand span{margin:0 -10px}
+.btn{border-radius:10px;transition:filter .15s,transform .15s,border-color .15s}
+.btn:hover{transform:translateY(-1px)}
+.card,.cta-card{border-radius:14px}
+.sidebar nav a{border-left:0;border-radius:8px}
+code{color:var(--ink)}
+footer{border-top:1px solid var(--line)}
+
+/* ---------- portada ---------- */
+.hero{padding:72px 0 40px;text-align:center}
+.hero h1{font-family:"Segoe UI",system-ui,sans-serif;font-weight:800;letter-spacing:-.025em;font-size:clamp(36px,6vw,64px);line-height:1.05;max-width:16ch;margin:0 auto 20px;text-wrap:balance}
+.hero .lead{margin:0 auto 28px;max-width:58ch;font-size:18px}
+.hero .cta-row{justify-content:center}
+.window{margin:52px auto 0;max-width:920px;position:relative}
+.window::before{content:"";position:absolute;inset:8% -4% -6%;background:radial-gradient(closest-side,rgba(232,163,61,.22),transparent);filter:blur(30px);z-index:-1}
+.window img,.shot img{display:block;width:100%;height:auto;border:1px solid var(--line);border-radius:14px;box-shadow:0 40px 80px -40px #000}
+[data-lang="es"] img[lang="en"],[data-lang="en"] img[lang="es"]{display:none}
+
+.wide{max-width:var(--content-max);margin:0 auto;padding:88px 24px 0}
+.wide + .wide{border-top:0}
+.wide .section-head{max-width:62ch;margin-bottom:32px}
+.wide h2{font-size:clamp(26px,3.4vw,36px);letter-spacing:-.02em;line-height:1.15;margin:0 0 12px;text-wrap:balance}
+.wide .section-head p{color:var(--muted);font-size:17px;margin:0}
+.split{display:grid;gap:40px;align-items:center}
+@media (min-width:980px){.split{grid-template-columns:5fr 7fr}}
+.ticks{list-style:none;margin:20px 0 0;padding:0;display:grid;gap:12px}
+.ticks li{padding-left:28px;position:relative;color:var(--muted)}
+.ticks li::before{content:"";position:absolute;left:4px;top:8px;width:9px;height:9px;border-radius:3px;background:var(--accent)}
+.ticks b{color:var(--ink)}
+kbd{font:600 13px Consolas,monospace;padding:2px 7px;border:1px solid var(--line);border-bottom-width:2px;border-radius:6px;background:var(--surface-2);color:var(--ink)}
+
+.grid{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr))}
+.tile{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:22px}
+.tile h3{font-size:16.5px;margin:0 0 6px}
+.tile p{color:var(--muted);margin:0;font-size:15px}
+.stepn{font:700 13px Consolas,monospace;color:var(--accent);margin:0 0 8px!important}
+
+.tabs{display:inline-flex;gap:4px;padding:4px;background:var(--surface);border:1px solid var(--line);border-radius:12px;margin:0 0 18px}
+.tabs button{all:unset;cursor:pointer;padding:8px 16px;border-radius:9px;color:var(--muted);font-size:14.5px}
+.tabs button[aria-selected="true"]{background:var(--surface-2);color:var(--accent);font-weight:600}
+.tabs button:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.shot[hidden]{display:none}
+.shot{max-width:920px}
+.wide .cta-card{margin-bottom:88px}
+@media (max-width:640px){.hero{padding-top:48px}.wide{padding-top:64px}.window{margin-top:36px}.bar-in{padding:10px 16px}}
+@media (prefers-reduced-motion:reduce){.btn,.btn:hover{transition:none;transform:none}}
+
+/* En el móvil el menú pasa a una segunda fila */
+@media (max-width:859px){
+  .bar-in{flex-wrap:wrap}
+  nav.primary{display:flex;order:3;width:100%;gap:20px;overflow-x:auto;scrollbar-width:none}
+  .tools .btn{display:none}
+}

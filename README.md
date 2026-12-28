@@ -2,6 +2,8 @@
 
 # UE4 Mod Launcher
 
+![Main screen](docs/img/home-en.webp)
+
 A desktop launcher for games built with Unreal Engine 4 that manage
 their mods using `.pak` files. Instead of manually copying and pasting mods
 into the game's `~mods` folder every time you want to play (and removing
@@ -34,35 +36,28 @@ switchable via Settings.
 `%LOCALAPPDATA%\UE4ModLauncher`; it does not depend on the `.exe`
 location or require administrator privileges.
 
-## Optional Universal UE4 Unlocker (UUU)
+## In-game console
 
-The launcher allows for the optional use of **Universal UE4 Unlocker (UUU)**
-via the settings for each profile. You can enable or disable the use of UUU
-via the corresponding checkbox, so it is not necessary to use UUU
-for every game.
+Each profile chooses its console under **In-game console**:
 
-The setting is saved with the game profile, meaning each profile
-can have its own configuration.
+- **None**: the game starts as usual.
+- **Launcher**: the launcher injects its own console. Open it in the game with a
+  key (`F10` by default; press it twice for the large view), or send commands
+  from the launcher's **Console** tab. You can also save commands that run every
+  time the game starts.
+- **UUU**: select `UniversalUE4Unlocker.dll` and the launcher injects it, or
+  select `UuuClient.exe` to open its own program. The launcher does not include
+  UUU; download it from its
+  [official page](https://framedsc.com/GeneralGuides/universal_ue4_consoleunlocker.htm).
 
-### Where to install / download UUU
+The launcher's console runs on [UE4SS](https://github.com/UE4SS-RE/RE-UE4SS)
+(MIT). The first time you use it, the launcher downloads version 4.0.0 from its
+official GitHub (about 9 MB), checks its SHA-256 and keeps it in
+`%LOCALAPPDATA%\UE4ModLauncher\console`. Nothing is installed in the game. If the
+game already has UE4SS, that one is used.
 
-The launcher does **not** include the Universal UE4 Unlocker binaries. Download
-the UUU directly from the official FRAMED guide:
-
-**Official Universal UE4 Unlocker page:**  
-https://framedsc.com/GeneralGuides/universal_ue4_consoleunlocker.htm
-
-The FRAMED page currently lists **Universal UE4 Unlocker v3.0.21** and states
-that the UUU v3 binaries are distributed only from that site. After downloading
-the UUU ZIP from there, extract it to a folder and select `UuuClient.exe` in
-this launcher with **Browse** (if you select the `.dll`, the launcher looks for
-the program next to it).
-
-When you launch a game with UUU enabled, the launcher opens UUU as well. You
-then pick the game's process and inject from UUU's own window: the launcher
-does not inject anything itself.
-
-Do not download or redistribute the UUU binaries from unofficial mirrors.
+**Single-player games only.** The launcher only injects into the game it has just
+started, and refuses to if it finds an anti-cheat.
 
 ## Data location (migrate profiles)
 
@@ -99,7 +94,7 @@ release, set `APP_VERSION` in `config.py` to the same number as the release tag.
 - See `requirements.txt`:
 - `customtkinter` — graphical interface
 - `Pillow` — for displaying the logo within the application
-- `psutil` *(optional, recommended)* — allows for more reliable detection
+- `psutil` *(recommended; needed for the console)* — allows for more reliable detection
 of when the game has actually closed, even for titles that use a
 "launcher" executable that starts the actual game and then closes itself
 
@@ -135,8 +130,12 @@ Tests: `python -m unittest discover -s tests`
   - `app.py` — main window, screen switching, update check
   - `home_view.py` — profiles, mod list, play button, profile fields
   - `settings_view.py` — settings screen (language, version)
+  - `console_view.py` — console screen
+  - `theme.py` — colours and styles
   - `banner.py` — in-window notification bar (replaces pop-up dialogs)
 - `core.py` — profile logic, mod management, and game launching
+- `game_console.py` — the launcher's console (mod for the game and its messages)
+- `injector.py` — loads the console's .dll into the game
 - `updater.py` — GitHub update check
 - `config.py` — data paths, bundled resources (logo/icon), and interface text (ES/EN)
 
@@ -160,6 +159,8 @@ systems or competitive multiplayer.
 # SPANISH VERSION:
 
 # UE4 Mod Launcher
+
+![Pantalla principal](docs/img/home-es.webp)
 
 Un lanzador de escritorio para juegos hechos con Unreal Engine 4 que gestionan
 sus mods mediante archivos `.pak`. En lugar de copiar y pegar mods a mano
@@ -192,21 +193,28 @@ por cada juego.
   `%LOCALAPPDATA%\UE4ModLauncher`, no dependen de dónde se ejecute el `.exe`
   ni de permisos de administrador.
   
-## Universal UE4 Unlocker (UUU) opcional
+## Consola en el juego
 
-El launcher permite usar **Universal UE4 Unlocker (UUU)** de forma opcional
-desde los ajustes de cada perfil. Puedes activar o desactivar el uso de UUU
-mediante la casilla correspondiente, por lo que no es necesario utilizar UUU
-en todos los juegos.
+Cada perfil elige su consola en **Consola en el juego**:
 
-La opción se guarda junto con el perfil del juego, de modo que cada perfil
-puede tener su propia configuración.
+- **Ninguna**: el juego se abre como siempre.
+- **Launcher**: el launcher inyecta su propia consola. Ábrela en el juego con una
+  tecla (`F10` por defecto; dos veces para verla en grande) o envía comandos
+  desde la pestaña **Consola** del launcher. También puedes guardar comandos que
+  se ejecuten cada vez que se inicia el juego.
+- **UUU**: selecciona `UniversalUE4Unlocker.dll` y el launcher lo inyecta, o
+  `UuuClient.exe` para abrir su programa. El launcher no incluye el UUU;
+  descárgalo de su
+  [página oficial](https://framedsc.com/GeneralGuides/universal_ue4_consoleunlocker.htm).
 
-Descárgalo de la [página oficial](https://framedsc.com/GeneralGuides/universal_ue4_consoleunlocker.htm),
-extráelo y selecciona `UuuClient.exe` con **Buscar** (si eliges el `.dll`, el
-launcher busca el programa que está a su lado). Al iniciar el juego se abre
-también el UUU; desde su ventana eliges el proceso del juego e inyectas. El
-launcher no inyecta nada por su cuenta.
+La consola del launcher funciona con [UE4SS](https://github.com/UE4SS-RE/RE-UE4SS)
+(MIT). La primera vez que la usas, el launcher descarga la versión 4.0.0 de su
+GitHub oficial (unos 9 MB), comprueba su SHA-256 y la guarda en
+`%LOCALAPPDATA%\UE4ModLauncher\console`. No se instala nada en el juego. Si el
+juego ya tiene UE4SS, se usa ese.
+
+**Solo para juegos de un jugador.** El launcher solo inyecta en el juego que acaba
+de abrir, y se niega si encuentra un anti-cheat.
 
 ## Ubicación de los datos (migrar perfiles)
 
@@ -243,7 +251,7 @@ pon en `APP_VERSION` (`config.py`) el mismo número que el tag de la release.
 - Ver `requirements.txt`:
   - `customtkinter` — interfaz gráfica
   - `Pillow` — para mostrar el logo dentro de la app
-  - `psutil` *(opcional, recomendado)* — permite detectar con más fiabilidad
+  - `psutil` *(recomendado; necesario para la consola)* — permite detectar con más fiabilidad
     cuándo se ha cerrado realmente el juego, incluso en títulos que usan un
     ejecutable "lanzador" que arranca el juego real y se cierra solo
 
@@ -279,8 +287,12 @@ Tests: `python -m unittest discover -s tests`
   - `app.py` — ventana principal, cambio de pantallas, búsqueda de actualizaciones
   - `home_view.py` — perfiles, lista de mods, botón de jugar y campos del perfil
   - `settings_view.py` — pantalla de ajustes (idioma, versión)
+  - `console_view.py` — pantalla de la consola
+  - `theme.py` — colores y estilos
   - `banner.py` — barra de avisos dentro de la ventana (sustituye a los cuadros emergentes)
 - `core.py` — lógica de perfiles, movimiento de mods y lanzamiento del juego
+- `game_console.py` — consola del launcher (mod para el juego y sus mensajes)
+- `injector.py` — carga el .dll de la consola en el juego
 - `updater.py` — comprobación de actualizaciones en GitHub
 - `config.py` — rutas de datos, recursos empaquetados (logo/icono) y textos de la interfaz (ES/EN)
 

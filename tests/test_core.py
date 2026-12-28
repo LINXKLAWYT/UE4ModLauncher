@@ -1,4 +1,5 @@
 """Run with:  python -m unittest discover -s tests -v"""
+import io
 import os
 import shutil
 import string
@@ -18,6 +19,7 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 import config  # noqa: E402
 import core    # noqa: E402
+import game_console  # noqa: E402
 import updater  # noqa: E402
 from core import ModLogic, BACKUP_SUFFIX  # noqa: E402
 
@@ -205,18 +207,114 @@ class LaunchTests(Base):
         write(ModLogic.get_profile_paths("P")["cfg_file"], "[]")
         self.assertEqual(self.play()["error"], "missing_paths")
 
-    def test_uuu(self):
-        dll = write(os.path.join(self.dir, "uuu", "UniversalUE4Unlocker.dll"))
-        ModLogic.update_profile_config("P", use_uuu=True, uuu_dll_path=dll)
-        self.assertEqual(self.play()["warning"], "uuu_not_found")
+    def test_uuu_program(self):
         client = write(os.path.join(self.dir, "uuu", "UuuClient.exe"))
+        ModLogic.update_profile_config("P", use_uuu=True, uuu_dll_path=client)   # as saved by V1.7
         started = []
         self.assertIsNone(self.play(started.append)["warning"])
         self.assertEqual(started, [self.exe, client])
-        ModLogic.update_profile_config("P", use_uuu=False)
+        ModLogic.update_profile_config("P", console="off")
         started.clear()
         self.play(started.append)
         self.assertEqual(started, [self.exe])
+
+
+@unittest.skipUnless(core.HAS_PSUTIL, "needs psutil")
+class ConsoleTests(Base):
+    def setUp(self):
+        super().setUp()
+        self.win64 = os.path.dirname(self.exe)
+
+    def launch(self, inject=None, **cfg):
+        """Returns (result, events, injected dlls)."""
+        ModLogic.update_profile_config("P", **cfg)
+        events, injected, threads = [], [], []
+
+        def fake_inject(pid, dll):
+            injected.append(dll)
+            if inject:
+                raise inject
+
+        def wait_game(*_a, **_k):
+            for t in threading.enumerate():
+                if t.name.startswith("inject"):
+                    t.join(5)
+        with mock.patch.object(core.injector, "inject", fake_inject), \
+                mock.patch.object(core.injector, "wait_for_game", lambda *a: 1234), \
+                mock.patch.object(ModLogic, "_wait_for_game", wait_game), \
+                mock.patch.object(ModLogic, "_start_program", lambda p: None):
+            result = ModLogic.launch_game("P", on_event=lambda k, v: events.append((k, v)))
+        return result, events, injected
+
+    def install_fake_ue4ss(self):
+        buf = io.BytesIO()
+        with zipfile.ZipFile(buf, "w") as z:
+            for name in ("dwmapi.dll", "ue4ss/UE4SS.dll", "ue4ss/UE4SS-settings.ini", "ue4ss/Mods/mods.txt",
+                         "ue4ss/Mods/Keybinds/Scripts/main.lua", "ue4ss/Mods/shared/UEHelpers/UEHelpers.lua"):
+                z.writestr(name, name)
+        game_console.install_ue4ss(buf.getvalue())
+
+    def test_own_console_is_injected_and_cleaned(self):
+        self.assertTrue(ModLogic.console_needs_download(self.exe, self.paks))
+        self.install_fake_ue4ss()
+        self.assertFalse(ModLogic.console_needs_download(self.exe, self.paks))
+        self.assertEqual(sorted(os.listdir(os.path.join(game_console.UE4SS_DIR, "Mods"))), ["mods.txt", "shared"])
+        result, events, injected = self.launch(console="own")
+        self.assertIsNone(result["warning"])
+        self.assertEqual(injected, [game_console.own_dll()])
+        self.assertFalse(os.path.exists(dict(events)["console"].folder))
+        self.assertEqual(os.listdir(self.win64), ["Game.exe"])     # nothing left in the game
+
+    def test_existing_ue4ss_is_reused(self):
+        write(os.path.join(self.win64, "dwmapi.dll"))
+        write(os.path.join(self.win64, "ue4ss", "UE4SS.dll"))
+        write(os.path.join(self.win64, "ue4ss", "Mods", "Mine", "enabled.txt"))
+        result, events, injected = self.launch(console="own")
+        self.assertIsNone(result["warning"])
+        self.assertEqual(injected, [])
+        self.assertTrue(dict(events)["console"].folder.startswith(self.win64))
+        self.assertEqual(os.listdir(os.path.join(self.win64, "ue4ss", "Mods")), ["Mine"])
+
+    def test_messages(self):
+        self.install_fake_ue4ss()
+        s = game_console.Session(self.win64, "nope", [' say "ñ"\n', ""])
+        self.assertEqual(s.key, "F10")
+        s.prepare()
+        settings = read(os.path.join(s.folder, "Scripts", "launcher_settings.lua"))
+        self.assertIn(r'"say \034\195\177\034"', settings)
+        s.send("stat fps\nquit")
+        self.assertEqual(read(os.path.join(s.folder, "in.txt")).splitlines(), ["stat fps quit"])
+        out = os.path.join(s.folder, "out.txt")
+        with open(out, "ab") as f:
+            f.write("info\tready\ncmd\tñ".encode())
+        self.assertEqual(s.read(), [("info", "ready")])
+        with open(out, "ab") as f:
+            f.write(b"x\n")
+        self.assertEqual(s.read(), [("cmd", "ñx")])
+        s.close()
+        self.assertFalse(os.path.exists(s.folder))
+
+    def test_wrong_download_is_rejected(self):
+        with mock.patch.object(game_console, "_fetch", return_value=b"tampered"):
+            with self.assertRaises(OSError):
+                game_console.download_ue4ss()
+        self.assertIsNone(game_console.own_dll())
+
+    def test_anticheat_blocks_every_injection(self):
+        self.install_fake_ue4ss()
+        dll = write(os.path.join(self.dir, "uuu", "UniversalUE4Unlocker.dll"))
+        os.makedirs(os.path.join(self.dir, "Game", "EasyAntiCheat"))
+        for mode in ("own", "uuu"):
+            result, _, injected = self.launch(console=mode, uuu_dll_path=dll)
+            self.assertTrue(result["success"])
+            self.assertEqual((result["warning"], injected), ("console_anticheat", []))
+
+    def test_uuu_dll_and_fallback(self):
+        dll = write(os.path.join(self.dir, "uuu", "UniversalUE4Unlocker.dll"))
+        self.assertEqual(self.launch(console="uuu", uuu_dll_path=dll)[2], [dll])
+        result, events, _ = self.launch(core.injector.InjectError("inject_denied"), console="uuu", uuu_dll_path=dll)
+        self.assertIn(("inject_error", "inject_denied"), events)
+        self.assertEqual(result["warning"], "uuu_not_found")   # tried to open the program instead
 
 
 class WaitTests(Base):

@@ -1,51 +1,41 @@
-# UE4 Mod Launcher V1.7
+# UE4 Mod Launcher V1.8
 
 ## English
 
-### Bug fixes
-- **Your own mods in `~mods` were taken or overwritten:** when the game closed, the launcher moved every `.pak` in the folder into the profile, including the ones you had put there yourself, and overwrote files with the same name. Now it only touches the mods it deployed, and a file with the same name is set aside and put back.
-- **The launcher never came back after playing:** if the game's `.exe` was in its top folder, the launcher waited for every program in the Steam folder, Steam included.
-- **Mods left behind if they were locked when the game closed:** the launcher forgot about them. Now it remembers and tries again.
-- **Resetting app data could lose mods:** `.PAK` files in capitals were deleted, and so was everything if an error happened halfway. Mods are no longer moved at all.
-- **Opening the launcher twice** pulled the mods out of a running game. Now the open window is brought to the front.
-- **Games that need administrator rights** can now be launched.
-- **Confirmations hidden behind another notice** (for example when deleting a profile) are now shown right away.
-- The window fits small or scaled screens and can be resized.
-
 ### New
-- **`.zip` files:** add mods straight from a `.zip`.
-- **`.utoc`, `.ucas` and `.sig` files** travel with their `.pak`.
-- **Paks folder detected automatically** when you pick the game's `.exe`.
-- **Mod list:** filter, switch all on or off, delete mods, and see their size.
-- **Rename profiles.**
-- **Log file** in Settings, to help track down errors.
+- **The launcher's own console:** choose it in the profile and the launcher loads it into the game. Open it with a key (F10 by default; twice for the large view), or send commands and read values from the new **Console** tab. The first time, it downloads its engine, UE4SS, from its official GitHub (about 9 MB).
+- **UUU injected by the launcher:** select `UniversalUE4Unlocker.dll` and there is no need to open its program. Selecting `UuuClient.exe` still opens it as before.
+- **Commands on start:** each profile can run a list of commands every time the game opens.
+- **Time played** in each profile.
+
+### Bug fixes
+- **Steam games that took more than 20 seconds to open:** the launcher thought the game had closed and took the mods out too early.
 
 ### Improvements
-- **UUU:** you can now select its program (`UuuClient.exe`) as well as the `.dll`, and it opens together with the game.
-- The launcher is minimised while you play instead of disappearing, and you can return the mods by hand if it does not notice that the game has closed.
+- **New look** for the app and the website, now with screenshots.
+- The website's menu is now available on phones.
+
+### Notes
+- The consoles are for single-player games. If the game has an anti-cheat, the launcher does not load them.
+- Your antivirus may warn about the console, because it loads a `.dll` into the game.
 
 ---
 
 ## Español
 
-### Correcciones
-- **Se llevaba o sobrescribía tus propios mods de `~mods`:** al cerrar el juego, el launcher movía al perfil todos los `.pak` de la carpeta, también los que habías puesto tú, y sobrescribía los que se llamaran igual. Ahora solo toca los mods que ha puesto él, y un archivo con el mismo nombre se aparta y se devuelve a su sitio.
-- **El launcher no volvía después de jugar:** si el `.exe` del juego estaba en su carpeta principal, el launcher esperaba a que se cerraran todos los programas de la carpeta de Steam, incluido Steam.
-- **Mods olvidados si estaban bloqueados al cerrar el juego:** el launcher perdía la cuenta de ellos. Ahora los recuerda y vuelve a intentarlo.
-- **Restaurar los datos de la app podía perder mods:** los `.PAK` en mayúsculas se borraban, y también todo lo demás si había un error a mitad. Ahora los mods ni se mueven.
-- **Abrir el launcher dos veces** sacaba los mods de un juego en marcha. Ahora se muestra la ventana que ya estaba abierta.
-- **Los juegos que piden permisos de administrador** ya se pueden iniciar.
-- **Las confirmaciones tapadas por otro aviso** (por ejemplo, al eliminar un perfil) ahora se muestran al momento.
-- La ventana se adapta a pantallas pequeñas o con escala y se puede redimensionar.
-
 ### Nuevo
-- **Archivos `.zip`:** añade mods directamente desde un `.zip`.
-- **Los archivos `.utoc`, `.ucas` y `.sig`** van siempre con su `.pak`.
-- **La carpeta Paks se detecta sola** al elegir el `.exe` del juego.
-- **Lista de mods:** filtra, activa o desactiva todos, elimina mods y mira cuánto ocupan.
-- **Renombrar perfiles.**
-- **Archivo de registro** en Ajustes, para ayudar a localizar errores.
+- **Consola propia del launcher:** elígela en el perfil y el launcher la carga en el juego. Ábrela con una tecla (F10 por defecto; dos veces para verla en grande) o envía comandos y consulta valores desde la nueva pestaña **Consola**. La primera vez descarga su motor, UE4SS, de su GitHub oficial (unos 9 MB).
+- **El launcher inyecta el UUU:** selecciona `UniversalUE4Unlocker.dll` y no hace falta abrir su programa. Si seleccionas `UuuClient.exe`, se abre como antes.
+- **Comandos al iniciar:** cada perfil puede ejecutar una lista de comandos cada vez que se abre el juego.
+- **Tiempo jugado** en cada perfil.
+
+### Correcciones
+- **Juegos de Steam que tardaban más de 20 segundos en abrirse:** el launcher creía que el juego se había cerrado y retiraba los mods antes de tiempo.
 
 ### Mejoras
-- **UUU:** ahora puedes seleccionar su programa (`UuuClient.exe`) además del `.dll`, y se abre junto con el juego.
-- El launcher se minimiza mientras juegas en vez de desaparecer, y puedes devolver los mods a mano si no detecta que el juego se ha cerrado.
+- **Nuevo diseño** de la app y de la web, ahora con capturas.
+- El menú de la web ya aparece en el móvil.
+
+### Notas
+- Las consolas son para juegos de un jugador. Si el juego lleva anti-cheat, el launcher no las carga.
+- Puede que el antivirus avise por la consola, porque carga un `.dll` en el juego.

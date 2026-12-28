@@ -10,19 +10,14 @@ Solo se debe usar desde el hilo principal de Tk.
 """
 import customtkinter as ctk
 
-KIND_COLORS = {
-    "info": "#1f538d",
-    "success": "#1e7a3a",
-    "warning": "#8a6d1a",
-    "error": "#a71d2a",
-    "question": "#2b3a55",
-}
-KIND_HOVER = {
-    "info": "#173e6b",
-    "success": "#165c2a",
-    "warning": "#6b5412",
-    "error": "#842030",
-    "question": "#1f2a3f",
+from ui import theme
+
+KIND_COLORS = {      # fondo, borde y botón de cerrar
+    "info": ("#152338", "#2f5f9e"),
+    "success": ("#12291f", "#2f8f63"),
+    "warning": ("#2e2412", "#a87a2c"),
+    "error": (theme.DANGER_BG, "#a8434d"),
+    "question": (theme.SURFACE_2, theme.ACCENT),
 }
 # Los avisos informativos se quitan solos; errores, advertencias y
 # preguntas se quedan hasta que el usuario responda o los cierre.
@@ -31,7 +26,7 @@ AUTO_DISMISS_MS = {"info": 6000, "success": 4000}
 
 class NotificationBar(ctk.CTkFrame):
     def __init__(self, master, before):
-        super().__init__(master, corner_radius=8)
+        super().__init__(master, corner_radius=10, border_width=1)
         self._before = before      # widget encima del cual se coloca la barra
         self._queue = []
         self._current = None
@@ -116,7 +111,8 @@ class NotificationBar(ctk.CTkFrame):
         self._cancel_timer()
         self._current = item
         kind = item["kind"]
-        self.configure(fg_color=KIND_COLORS.get(kind, KIND_COLORS["info"]))
+        background, border = KIND_COLORS.get(kind, KIND_COLORS["info"])
+        self.configure(fg_color=background, border_color=border)
 
         self._title.pack_forget()
         self._msg.pack_forget()
@@ -129,16 +125,16 @@ class NotificationBar(ctk.CTkFrame):
         for child in self._buttons.winfo_children():
             child.destroy()
         if item["actions"]:
-            for label, callback in item["actions"]:
+            for i, (label, callback) in enumerate(item["actions"]):
                 ctk.CTkButton(
                     self._buttons, text=label, width=90, height=28,
-                    fg_color="#ffffff", text_color="#111111", hover_color="#d9d9d9",
                     command=lambda cb=callback: self._on_action(cb),
+                    **(theme.PRIMARY if i == 0 else theme.GHOST),
                 ).pack(side="left", padx=(6, 0))
         else:
             ctk.CTkButton(
                 self._buttons, text="✕", width=30, height=28,
-                fg_color="transparent", hover_color=KIND_HOVER.get(kind, "#173e6b"),
+                fg_color="transparent", hover_color=border,
                 command=self.dismiss,
             ).pack()
 

@@ -17,6 +17,8 @@ import zipfile
 from datetime import datetime
 
 import config
+import game_console
+import injector
 from config import APP_NAME, BASE_DIR, log, read_json, write_json
 
 try:
@@ -45,7 +47,14 @@ RESERVED_NAMES = {"CON", "PRN", "AUX", "NUL"} | {
 # relaunching the game): give the real game some time to show up.
 QUICK_EXIT_SECONDS = 30
 STUB_GRACE_SECONDS = 20
+STEAM_GRACE_SECONDS = 90      # Steam may sync or update before starting it
 POLL_SECONDS = 2
+
+# Seconds between the game showing its window and the .dll being injected.
+CONSOLE_DELAY = 1
+UUU_DELAY = 10      # UUU looks for an engine that is already running
+
+CONSOLE_OFF, CONSOLE_OWN, CONSOLE_UUU = "off", "own", "uuu"
 
 
 class ModLogic:
@@ -319,6 +328,41 @@ class ModLogic:
                 if os.path.isdir(candidate):
                     return candidate
         return path
+
+    @staticmethod
+    def binaries_folder(exe_path, paks_path):
+        """<Project>/Binaries/Win64: where the real game .exe is, or None."""
+        project = ModLogic._project_from_exe(exe_path)
+        if project:
+            return os.path.dirname(os.path.abspath(exe_path))
+        project = os.path.dirname(os.path.dirname(os.path.abspath(paks_path or "")))
+        for platform in ("Win64", "WinGDK"):
+            folder = os.path.join(project, "Binaries", platform)
+            if os.path.isdir(folder):
+                return folder
+        return None
+
+    @staticmethod
+    def anticheat(exe_path, paks_path):
+        """Name of the game's anti-cheat, or None."""
+        folder = ModLogic.binaries_folder(exe_path, paks_path)
+        folders = {os.path.dirname(os.path.abspath(exe_path))}
+        if folder:
+            project = os.path.dirname(os.path.dirname(folder))
+            folders |= {folder, project, os.path.dirname(project)}
+        return injector.find_anticheat(*folders)
+
+    @staticmethod
+    def console_mode(cfg):
+        mode = cfg.get("console")
+        if mode in (CONSOLE_OFF, CONSOLE_OWN, CONSOLE_UUU):
+            return mode
+        return CONSOLE_UUU if cfg.get("use_uuu") else CONSOLE_OFF   # up to V1.7
+
+    @staticmethod
+    def console_needs_download(exe_path, paks_path):
+        folder = ModLogic.binaries_folder(exe_path, paks_path)
+        return not (game_console.own_dll() or (folder and game_console.installed_in_game(folder)))
 
     @staticmethod
     def _project_from_exe(exe_path):
@@ -669,6 +713,45 @@ class ModLogic:
                     return os.path.join(folder, f)
         return os.path.join(folder, exes[0]) if len(exes) == 1 else None
 
+    @staticmethod
+    def _find_game_pid(folder):
+        """The running game: a process whose .exe is in `folder`."""
+        folder = os.path.normcase(os.path.abspath(folder))
+        for p in psutil.process_iter(['pid', 'exe']):
+            exe = os.path.normcase(p.info.get('exe') or '')
+            if os.path.dirname(exe) == folder and not os.path.basename(exe).startswith("crashreport"):
+                return p.info['pid']
+        return None
+
+    @staticmethod
+    def _inject_when_ready(dll, folder, delay, stop, on_event, fallback=None):
+        """Thread: injects `dll` once the game has started up."""
+        try:
+            pid = injector.wait_for_game(lambda: ModLogic._find_game_pid(folder), stop, delay)
+            if pid is None:
+                return
+            injector.inject(pid, dll)
+            on_event("injected", os.path.basename(dll))
+        except injector.InjectError as e:
+            on_event("inject_error", str(e))
+            if fallback:
+                fallback()
+        except Exception as e:
+            log.exception("Injection failed")
+            on_event("inject_error", "inject_failed")
+
+    @staticmethod
+    def _open_uuu_program(path, result):
+        program = ModLogic.find_uuu_program(path)
+        if not program:
+            result["warning"] = "uuu_not_found"
+            return
+        try:
+            ModLogic._start_program(program)
+        except OSError as e:   # e.g. UAC prompt declined
+            log.error("UUU not started: %s", e)
+            result["warning"] = "uuu_not_started"
+
     # ---------------- waiting for the game to actually close ----------------
 
     @staticmethod
@@ -729,7 +812,9 @@ class ModLogic:
 
         roots = ModLogic._game_roots(exe_path, paks_path)
         quick = proc is None or time.monotonic() - started < QUICK_EXIT_SECONDS
-        deadline = time.monotonic() + (STUB_GRACE_SECONDS if quick else 0)
+        steam = "steamapps" in os.path.normcase(os.path.abspath(exe_path)).split(os.sep)
+        grace = STEAM_GRACE_SECONDS if steam else STUB_GRACE_SECONDS
+        deadline = time.monotonic() + (grace if quick else 0)
         seen, clear = False, 0
         while not stop.is_set():
             try:
@@ -745,15 +830,27 @@ class ModLogic:
                     return
             stop.wait(POLL_SECONDS)
 
+    @staticmethod
+    def _add_playtime(profile_name, started):
+        try:
+            total = ModLogic.load_profile_config(profile_name).get("playtime")
+            total = total if isinstance(total, (int, float)) else 0
+            ModLogic.update_profile_config(
+                profile_name, playtime=int(total + max(0, time.time() - started)), last_played=int(started))
+        except OSError as e:
+            log.error("Playtime not saved: %s", e)
+
     # ---------------- main entry point ----------------
 
     @staticmethod
-    def launch_game(profile_name, stop=None):
+    def launch_game(profile_name, stop=None, on_event=None):
         """
         Deploys the profile's mods, runs the game, waits for it to close and
         moves the mods back. The last step ALWAYS runs. Never raises.
 
         `stop` is an optional threading.Event: setting it ends the wait.
+        `on_event(kind, value)` is called, from any thread, with
+        ("console", Session), ("injected", dll) and ("inject_error", key).
 
         Returns {"success": bool, "error": str|None, "warning": str|None,
                  "failed_in": [(file, error)], "failed_out": [(file, error)]}
@@ -761,7 +858,7 @@ class ModLogic:
         result = {"success": False, "error": None, "warning": None,
                   "failed_in": [], "failed_out": []}
         try:
-            ModLogic._launch(profile_name, stop or threading.Event(), result)
+            ModLogic._launch(profile_name, stop or threading.Event(), result, on_event or (lambda *a: None))
         except Exception as e:
             log.exception("Launch failed")
             result["success"] = False
@@ -769,7 +866,7 @@ class ModLogic:
         return result
 
     @staticmethod
-    def _launch(profile_name, stop, result):
+    def _launch(profile_name, stop, result, on_event):
         paths = ModLogic.get_profile_paths(profile_name)
         mods_dir = paths["mods_dir"]
         cfg = ModLogic.load_profile_config(profile_name)
@@ -802,28 +899,60 @@ class ModLogic:
             if name not in disabled:
                 files += ModLogic._companions(name, folder_files)
 
-        uuu_dir = None
+        mode = ModLogic.console_mode(cfg)
+        uuu = cfg.get("uuu_dll_path") or ""
+        uuu_dir = os.path.dirname(os.path.abspath(uuu)) if mode == CONSOLE_UUU and uuu else None
+        binaries = ModLogic.binaries_folder(exe_path, paks_path)
+        direct = mode == CONSOLE_OWN or (mode == CONSOLE_UUU and uuu.lower().endswith(".dll"))
+        anticheat = ModLogic.anticheat(exe_path, paks_path) if direct else None
+        if anticheat:
+            result["warning"], result["warning_name"] = "console_anticheat", anticheat
+            mode = CONSOLE_OFF
+        elif direct and not (binaries and HAS_PSUTIL):
+            result["warning"] = "console_no_binaries"
+            mode = CONSOLE_OFF
+
+        # Ends the injection thread if the game closes before it is ready.
+        closed = threading.Event()
+        session = None
+        started = time.time()
         log.info("Launching '%s' with %d mod file(s)", profile_name, len(files))
         try:
             if files:
                 _, result["failed_in"] = ModLogic._deploy(
                     profile_name, mods_dir, os.path.join(paks_path, "~mods"), files)
+            if mode == CONSOLE_OWN:
+                try:
+                    session = game_console.Session(
+                        binaries, cfg.get("console_key"), cfg.get("startup_commands") or [])
+                    session.prepare()
+                    on_event("console", session)
+                except OSError as e:   # the game is still worth launching
+                    log.error("Console not prepared: %s", e)
+                    result["warning"] = "console_missing"
+                    session = None
+
             proc = ModLogic._start_program(exe_path)
 
-            if cfg.get("use_uuu"):
-                uuu = ModLogic.find_uuu_program(cfg.get("uuu_dll_path"))
-                if uuu:
-                    uuu_dir = os.path.dirname(os.path.abspath(uuu))
-                    try:
-                        ModLogic._start_program(uuu)
-                    except OSError as e:   # e.g. UAC prompt declined
-                        log.error("UUU not started: %s", e)
-                        result["warning"] = "uuu_not_started"
-                else:
-                    result["warning"] = "uuu_not_found"
+            dll, delay, fallback = None, 0, None
+            if session:
+                dll, delay = session.dll, CONSOLE_DELAY
+            elif mode == CONSOLE_UUU and direct and os.path.isfile(uuu):
+                dll, delay = uuu, UUU_DELAY
+                fallback = lambda: ModLogic._open_uuu_program(uuu, result)
+            elif mode == CONSOLE_UUU:
+                ModLogic._open_uuu_program(uuu, result)
+            if dll:
+                threading.Thread(target=ModLogic._inject_when_ready, name="inject", daemon=True,
+                                 args=(dll, binaries, delay, closed, on_event, fallback)).start()
 
             ModLogic._wait_for_game(proc, exe_path, paks_path, stop, ignore_dir=uuu_dir)
             result["success"] = True
         finally:
+            closed.set()
+            if session:
+                session.close()
+            if result["success"]:
+                ModLogic._add_playtime(profile_name, started)
             if os.path.exists(config.STATE_FILE):
                 _, result["failed_out"] = ModLogic._restore(read_json(config.STATE_FILE))

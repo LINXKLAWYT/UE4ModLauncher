@@ -5,6 +5,7 @@ import customtkinter as ctk
 from tkinter import filedialog
 
 import config
+from ui import theme
 from config import APP_VERSION, LOG_FILE
 from core import ModLogic
 
@@ -18,61 +19,60 @@ class SettingsView(ctk.CTkFrame):
         self.cfg = app.cfg
 
         left_col = ctk.CTkFrame(self, fg_color="transparent")
-        left_col.pack(side="left", anchor="n", padx=(0, 16))
+        left_col.pack(side="left", anchor="n", padx=(0, 12))
         right_col = ctk.CTkFrame(self, fg_color="transparent")
         right_col.pack(side="left", anchor="n", fill="x", expand=True)
 
-        card = ctk.CTkFrame(left_col, width=360)
-        card.pack(anchor="nw")
+        card = ctk.CTkFrame(left_col, **theme.CARD)
+        card.pack(fill="x")
 
-        self.lbl_title = ctk.CTkLabel(card, text="", font=ctk.CTkFont(size=18, weight="bold"))
+        self.lbl_title = ctk.CTkLabel(card, text="", font=theme.font(17, bold=True))
         self.lbl_title.pack(anchor="w", padx=20, pady=(18, 10))
 
-        self.lbl_lang = ctk.CTkLabel(card, text="", font=ctk.CTkFont(weight="bold"))
+        self.lbl_lang = ctk.CTkLabel(card, text="", font=theme.font(13, bold=True))
         self.lbl_lang.pack(anchor="w", padx=20)
 
         self.menu_lang = ctk.CTkOptionMenu(
             card, values=list(LANGUAGES), command=self._on_language_picked, width=180)
         self.menu_lang.pack(anchor="w", padx=20, pady=(6, 14))
 
-        self.lbl_version = ctk.CTkLabel(card, text="", text_color="gray")
+        self.lbl_version = ctk.CTkLabel(card, text="", text_color=theme.MUTED)
         self.lbl_version.pack(anchor="w", padx=20, pady=(0, 6))
-        self.btn_log = ctk.CTkButton(card, text="", width=180, fg_color="gray30", hover_color="gray25",
+        self.btn_log = ctk.CTkButton(card, text="", width=180,
                                      command=lambda: ModLogic.open_path(LOG_FILE))
         self.btn_log.pack(anchor="w", padx=20, pady=(0, 18))
 
         # --- Zona de "reinicio de la app" (mantiene los mods) ---
-        danger_card = ctk.CTkFrame(left_col, width=360)
-        danger_card.pack(anchor="nw", pady=(16, 0))
+        danger_card = ctk.CTkFrame(left_col, **theme.CARD)
+        danger_card.pack(fill="x", pady=(12, 0))
 
-        self.lbl_danger_title = ctk.CTkLabel(danger_card, text="", font=ctk.CTkFont(size=18, weight="bold"))
+        self.lbl_danger_title = ctk.CTkLabel(danger_card, text="", font=theme.font(17, bold=True))
         self.lbl_danger_title.pack(anchor="w", padx=20, pady=(18, 6))
 
-        self.lbl_danger_hint = ctk.CTkLabel(danger_card, text="", text_color="gray", wraplength=320, justify="left")
+        self.lbl_danger_hint = ctk.CTkLabel(danger_card, text="", text_color=theme.MUTED, wraplength=320, justify="left")
         self.lbl_danger_hint.pack(anchor="w", padx=20, pady=(0, 12))
 
         self.btn_reset = ctk.CTkButton(
-            danger_card, text="", fg_color="#a71d2a", hover_color="#842030",
-            command=self._on_reset_clicked,
+            danger_card, text="", command=self._on_reset_clicked, **theme.DANGER_BTN,
         )
         self.btn_reset.pack(anchor="w", padx=20, pady=(0, 18))
 
         # --- Ubicación de los datos (migrar perfiles fuera de AppData) ---
-        loc_card = ctk.CTkFrame(right_col)
+        loc_card = ctk.CTkFrame(right_col, **theme.CARD)
         loc_card.pack(anchor="nw", fill="x")
 
-        self.lbl_loc_title = ctk.CTkLabel(loc_card, text="", font=ctk.CTkFont(size=18, weight="bold"))
+        self.lbl_loc_title = ctk.CTkLabel(loc_card, text="", font=theme.font(17, bold=True))
         self.lbl_loc_title.pack(anchor="w", padx=20, pady=(18, 6))
 
-        self.lbl_loc_hint = ctk.CTkLabel(loc_card, text="", text_color="gray", wraplength=400, justify="left")
+        self.lbl_loc_hint = ctk.CTkLabel(loc_card, text="", text_color=theme.MUTED, wraplength=400, justify="left")
         self.lbl_loc_hint.pack(anchor="w", padx=20, pady=(0, 12))
 
-        self.lbl_loc_current = ctk.CTkLabel(loc_card, text="", font=ctk.CTkFont(weight="bold"))
+        self.lbl_loc_current = ctk.CTkLabel(loc_card, text="", font=theme.font(13, bold=True))
         self.lbl_loc_current.pack(anchor="w", padx=20)
         self.lbl_loc_path = ctk.CTkLabel(loc_card, text="", wraplength=400, justify="left", anchor="w")
         self.lbl_loc_path.pack(anchor="w", padx=20, pady=(2, 12))
 
-        self.lbl_loc_pick = ctk.CTkLabel(loc_card, text="", font=ctk.CTkFont(weight="bold"))
+        self.lbl_loc_pick = ctk.CTkLabel(loc_card, text="", font=theme.font(13, bold=True))
         self.lbl_loc_pick.pack(anchor="w", padx=20)
         pick_row = ctk.CTkFrame(loc_card, fg_color="transparent")
         pick_row.pack(fill="x", padx=20, pady=(6, 4))
@@ -82,14 +82,14 @@ class SettingsView(ctk.CTkFrame):
         self.btn_loc_browse = ctk.CTkButton(pick_row, text="", width=80, command=self._browse_location)
         self.btn_loc_browse.pack(side="left", padx=(8, 0))
 
-        self.lbl_loc_preview = ctk.CTkLabel(loc_card, text="", text_color="gray", wraplength=400, justify="left", anchor="w")
+        self.lbl_loc_preview = ctk.CTkLabel(loc_card, text="", text_color=theme.MUTED, wraplength=400, justify="left", anchor="w")
         self.lbl_loc_preview.pack(anchor="w", padx=20, pady=(2, 10))
 
         btn_row = ctk.CTkFrame(loc_card, fg_color="transparent")
         btn_row.pack(fill="x", padx=20, pady=(0, 18))
-        self.btn_loc_migrate = ctk.CTkButton(btn_row, text="", command=self._on_migrate_clicked)
+        self.btn_loc_migrate = ctk.CTkButton(btn_row, text="", command=self._on_migrate_clicked, **theme.PRIMARY)
         self.btn_loc_migrate.pack(side="left")
-        self.btn_loc_default = ctk.CTkButton(btn_row, text="", fg_color="gray30", hover_color="gray25",
+        self.btn_loc_default = ctk.CTkButton(btn_row, text="",
                                              command=self._on_default_clicked)
         self.btn_loc_default.pack(side="left", padx=(8, 0))
 

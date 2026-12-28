@@ -11,7 +11,9 @@ import customtkinter as ctk
 from tkinter import filedialog
 
 from config import log
-from core import ModLogic
+from core import CONSOLE_OFF, CONSOLE_OWN, CONSOLE_UUU, ModLogic
+from game_console import CONSOLE_KEYS, UE4SS_SIZE, UE4SS_VERSION, download_ue4ss
+from ui import theme
 
 
 def format_size(size):
@@ -37,9 +39,9 @@ class HomeView(ctk.CTkFrame):
         self._stop_waiting = None           # Event: "ya he cerrado el juego"
 
         self.left_frame = ctk.CTkFrame(self, fg_color="transparent")
-        self.left_frame.pack(side="left", fill="both", expand=True, padx=(0, 10))
+        self.left_frame.pack(side="left", fill="both", expand=True, padx=(0, 12))
 
-        self.right_frame = ctk.CTkFrame(self, width=300)
+        self.right_frame = ctk.CTkFrame(self, width=320, **theme.CARD)
         self.right_frame.pack(side="right", fill="y")
         self.right_frame.pack_propagate(False)  # ancho fijo
 
@@ -49,7 +51,7 @@ class HomeView(ctk.CTkFrame):
         self.update_profile_dropdown()
         self.load_mods_list()
 
-    def t(self, key, **kwargs):
+    def t(self, key, /, **kwargs):
         return self.cfg.get_text(key, **kwargs)
 
     # ==================================================================
@@ -57,119 +59,141 @@ class HomeView(ctk.CTkFrame):
     # ==================================================================
 
     def _build_left_panel(self):
-        self.prof_frame = ctk.CTkFrame(self.left_frame)
-        self.prof_frame.pack(fill="x", pady=(0, 10))
+        # --- Perfil ---
+        self.prof_frame = ctk.CTkFrame(self.left_frame, **theme.CARD)
+        self.prof_frame.pack(fill="x", pady=(0, 12))
 
-        self.lbl_profile = ctk.CTkLabel(self.prof_frame, text=self.t("profile"), font=ctk.CTkFont(weight="bold"))
-        self.lbl_profile.pack(anchor="w", padx=15, pady=(10, 0))
+        head = ctk.CTkFrame(self.prof_frame, fg_color="transparent")
+        head.pack(fill="x", padx=16, pady=(12, 0))
+        self.lbl_profile = ctk.CTkLabel(head, text=self.t("profile"), font=theme.font(15, bold=True))
+        self.lbl_profile.pack(side="left")
+        self.lbl_playtime = ctk.CTkLabel(head, text="", text_color=theme.MUTED)
+        self.lbl_playtime.pack(side="right")
 
         self.prof_row = ctk.CTkFrame(self.prof_frame, fg_color="transparent")
-        self.prof_row.pack(fill="x", padx=15, pady=(5, 10))
-
-        self.combo_profiles = ctk.CTkOptionMenu(self.prof_row, values=["---"], command=self.on_profile_change, width=170)
-        self.combo_profiles.pack(side="left")
-
-        self.btn_new_profile = ctk.CTkButton(self.prof_row, text=self.t("btn_new"), width=80, command=self.start_new_profile)
-        self.btn_new_profile.pack(side="left", padx=(8, 0))
-
-        self.btn_rename_profile = ctk.CTkButton(self.prof_row, text=self.t("btn_rename"), width=100, fg_color="gray30", hover_color="gray25", command=self.start_rename_profile)
-        self.btn_rename_profile.pack(side="left", padx=(8, 0))
-
-        self.btn_delete_profile = ctk.CTkButton(self.prof_row, text=self.t("btn_delete"), width=90, fg_color="#a71d2a", hover_color="#842030", command=self.delete_selected_profile)
-        self.btn_delete_profile.pack(side="left", padx=(8, 0))
+        self.prof_row.pack(fill="x", padx=16, pady=(6, 14))
+        self.combo_profiles = ctk.CTkOptionMenu(self.prof_row, values=["---"], command=self.on_profile_change,
+                                                height=34, font=theme.font(14, bold=True))
+        self.combo_profiles.pack(side="left", fill="x", expand=True)
+        self.btn_delete_profile = ctk.CTkButton(self.prof_row, text=self.t("btn_delete"), width=80, height=34,
+                                                command=self.delete_selected_profile, **theme.DANGER_BTN)
+        self.btn_rename_profile = ctk.CTkButton(self.prof_row, text=self.t("btn_rename"), width=90, height=34,
+                                                command=self.start_rename_profile)
+        self.btn_new_profile = ctk.CTkButton(self.prof_row, text=self.t("btn_new"), width=70, height=34,
+                                             command=self.start_new_profile)
+        for button in (self.btn_new_profile, self.btn_rename_profile, self.btn_delete_profile):
+            button.pack(side="left", padx=(8, 0))
 
         # Formulario del nombre: oculto hasta pulsar "Nuevo" o "Renombrar".
         self.new_row = ctk.CTkFrame(self.prof_frame, fg_color="transparent")
-        self.ent_new_name = ctk.CTkEntry(self.new_row, placeholder_text=self.t("new_prof_placeholder"), width=170)
-        self.ent_new_name.pack(side="left")
+        self.ent_new_name = ctk.CTkEntry(self.new_row, placeholder_text=self.t("new_prof_placeholder"), height=34)
+        self.ent_new_name.pack(side="left", fill="x", expand=True)
         self.ent_new_name.bind("<Return>", lambda e: self.submit_name_form())
         self.ent_new_name.bind("<Escape>", lambda e: self.cancel_name_form())
-        self.btn_new_ok = ctk.CTkButton(self.new_row, text=self.t("btn_create"), width=80, command=self.submit_name_form)
+        self.btn_new_ok = ctk.CTkButton(self.new_row, text=self.t("btn_create"), width=90, height=34,
+                                        command=self.submit_name_form, **theme.PRIMARY)
         self.btn_new_ok.pack(side="left", padx=(8, 0))
-        self.btn_new_cancel = ctk.CTkButton(self.new_row, text=self.t("btn_cancel"), width=90, fg_color="gray30", hover_color="gray25", command=self.cancel_name_form)
+        self.btn_new_cancel = ctk.CTkButton(self.new_row, text=self.t("btn_cancel"), width=80, height=34,
+                                            command=self.cancel_name_form)
         self.btn_new_cancel.pack(side="left", padx=(8, 0))
 
-        self.mods_row = ctk.CTkFrame(self.prof_frame, fg_color="transparent")
-        self.mods_row.pack(fill="x", padx=15, pady=(0, 10))
+        # --- Jugar (abajo del todo, siempre visible) ---
+        self.btn_play = ctk.CTkButton(self.left_frame, text=self.t("play"), height=54, corner_radius=12,
+                                      font=theme.font(17, bold=True), command=self.play_game, **theme.PRIMARY)
+        self.btn_play.pack(side="bottom", fill="x")
 
-        self.btn_open_folder = ctk.CTkButton(self.mods_row, text=self.t("btn_open_folder"), width=100, command=self.open_profile_folder)
-        self.btn_open_folder.pack(side="left")
-
-        self.btn_add_mods = ctk.CTkButton(self.mods_row, text=self.t("btn_add_mods"), width=150, command=self.add_mods_dialog)
-        self.btn_add_mods.pack(side="left", padx=(8, 0))
-
-        self.btn_refresh_mods = ctk.CTkButton(
-            self.mods_row, text=self.t("btn_refresh_mods"), width=130, command=self.load_mods_list
-        )
-        self.btn_refresh_mods.pack(side="left", padx=(8, 0))
-
-        self.mods_frame = ctk.CTkFrame(self.left_frame)
-        self.mods_frame.pack(fill="both", expand=True, pady=(0, 10))
+        # --- Mods ---
+        self.mods_frame = ctk.CTkFrame(self.left_frame, **theme.CARD)
+        self.mods_frame.pack(fill="both", expand=True, pady=(0, 12))
 
         head = ctk.CTkFrame(self.mods_frame, fg_color="transparent")
-        head.pack(fill="x", padx=15, pady=(10, 5))
-        self.lbl_mods = ctk.CTkLabel(head, text=self.t("mods_list"), font=ctk.CTkFont(weight="bold"))
+        head.pack(fill="x", padx=16, pady=(12, 8))
+        self.lbl_mods = ctk.CTkLabel(head, text=self.t("mods_list"), font=theme.font(15, bold=True))
         self.lbl_mods.pack(side="left")
-        self.lbl_mods_count = ctk.CTkLabel(head, text="", text_color="gray")
-        self.lbl_mods_count.pack(side="right")
+        self.lbl_mods_count = ctk.CTkLabel(head, text="", text_color=theme.MUTED)
+        self.lbl_mods_count.pack(side="left", padx=(10, 0))
+        self.btn_add_mods = ctk.CTkButton(head, text=self.t("btn_add_mods"), width=110,
+                                          command=self.add_mods_dialog, **theme.PRIMARY)
+        self.btn_add_mods.pack(side="right")
+        self.btn_open_folder = ctk.CTkButton(head, text=self.t("btn_open_folder"), width=100,
+                                             command=self.open_profile_folder)
+        self.btn_open_folder.pack(side="right", padx=(0, 8))
 
         tools = ctk.CTkFrame(self.mods_frame, fg_color="transparent")
-        tools.pack(fill="x", padx=15, pady=(0, 8))
+        tools.pack(fill="x", padx=16, pady=(0, 8))
         self.ent_filter = ctk.CTkEntry(tools, placeholder_text=self.t("filter_placeholder"))
         self.ent_filter.pack(side="left", fill="x", expand=True)
         self.ent_filter.bind("<KeyRelease>", lambda e: self._apply_filter())
-        self.btn_all = ctk.CTkButton(tools, text=self.t("btn_all"), width=110, fg_color="gray30", hover_color="gray25", command=lambda: self.set_all_mods(True))
-        self.btn_all.pack(side="left", padx=(8, 0))
-        self.btn_none = ctk.CTkButton(tools, text=self.t("btn_none"), width=110, fg_color="gray30", hover_color="gray25", command=lambda: self.set_all_mods(False))
-        self.btn_none.pack(side="left", padx=(8, 0))
+        self.btn_all = ctk.CTkButton(tools, text=self.t("btn_all"), width=100, command=lambda: self.set_all_mods(True), **theme.QUIET)
+        self.btn_none = ctk.CTkButton(tools, text=self.t("btn_none"), width=110, command=lambda: self.set_all_mods(False), **theme.QUIET)
+        self.btn_refresh_mods = ctk.CTkButton(tools, text=self.t("btn_refresh_mods"), width=70, command=self.load_mods_list, **theme.QUIET)
+        for button in (self.btn_all, self.btn_none, self.btn_refresh_mods):
+            button.pack(side="left", padx=(4, 0))
 
-        self.mods_checklist = ctk.CTkScrollableFrame(self.mods_frame, fg_color="#1e1e1e")
-        self.mods_checklist.pack(fill="both", expand=True, padx=15, pady=(0, 5))
-        self.lbl_empty = ctk.CTkLabel(self.mods_checklist, text="", text_color="gray", justify="left", wraplength=420)
-        self.lbl_mod_hint = ctk.CTkLabel(self.mods_frame, text=self.t("mods_selection_hint"), text_color="gray")
-        self.lbl_mod_hint.pack(anchor="w", padx=15, pady=(0, 8))
-
-        self.btn_play = ctk.CTkButton(self.left_frame, text=self.t("play"), height=50, font=ctk.CTkFont(size=16, weight="bold"), fg_color="#28a745", hover_color="#218838", command=self.play_game)
-        self.btn_play.pack(fill="x")
+        self.mods_checklist = ctk.CTkScrollableFrame(self.mods_frame, fg_color="transparent")
+        self.mods_checklist.pack(fill="both", expand=True, padx=(10, 6), pady=(0, 10))
+        self.lbl_empty = ctk.CTkLabel(self.mods_checklist, text="", text_color=theme.MUTED, justify="left", wraplength=420)
 
     def _build_right_panel(self):
-        self.lbl_profile_settings = ctk.CTkLabel(self.right_frame, text=self.t("cfg_title"), font=ctk.CTkFont(size=15, weight="bold"))
-        self.lbl_profile_settings.pack(anchor="w", padx=15, pady=(15, 0))
+        self._texts = []   # (widget, clave) que apply_language actualiza
 
-        self.lbl_profile_settings_sub = ctk.CTkLabel(self.right_frame, text="", text_color="gray")
-        self.lbl_profile_settings_sub.pack(anchor="w", padx=15, pady=(0, 10))
+        self.lbl_profile_settings = ctk.CTkLabel(self.right_frame, text=self.t("cfg_title"), font=theme.font(15, bold=True))
+        self.lbl_profile_settings.pack(anchor="w", padx=16, pady=(12, 0))
+        self.lbl_profile_settings_sub = ctk.CTkLabel(self.right_frame, text="", text_color=theme.ACCENT)
+        self.lbl_profile_settings_sub.pack(anchor="w", padx=16)
 
-        self.lbl_cfg_exe = ctk.CTkLabel(self.right_frame, text=self.t("cfg_exe"))
-        self.lbl_cfg_exe.pack(anchor="w", padx=15, pady=(5, 0))
-        self.ent_exe = ctk.CTkEntry(self.right_frame)
-        self.ent_exe.pack(fill="x", padx=15, pady=5)
-        self.btn_browse_exe = ctk.CTkButton(self.right_frame, text=self.t("btn_browse"), command=self.browse_exe)
-        self.btn_browse_exe.pack(anchor="e", padx=15)
+        self.btn_save = ctk.CTkButton(self.right_frame, text=self.t("btn_save"), height=36, command=self.save_profile_data)
+        self.btn_save.pack(side="bottom", fill="x", padx=16, pady=(8, 16))
 
-        self.lbl_cfg_paks = ctk.CTkLabel(self.right_frame, text=self.t("cfg_paks"))
-        self.lbl_cfg_paks.pack(anchor="w", padx=15, pady=(15, 0))
-        self.ent_paks = ctk.CTkEntry(self.right_frame)
-        self.ent_paks.pack(fill="x", padx=15, pady=5)
-        self.btn_browse_paks = ctk.CTkButton(self.right_frame, text=self.t("btn_browse"), command=self.browse_paks)
-        self.btn_browse_paks.pack(anchor="e", padx=15)
+        # Con desplazamiento: en pantallas pequeñas no cabe todo.
+        area = ctk.CTkScrollableFrame(self.right_frame, fg_color="transparent")
+        area.pack(fill="both", expand=True, padx=(4, 4))
 
-        self.chk_uuu_var = ctk.BooleanVar(value=False)
-        self.chk_uuu = ctk.CTkCheckBox(self.right_frame, text=self.t("cfg_uuu"), variable=self.chk_uuu_var,
-                                       command=self._update_uuu_visibility)
-        self.chk_uuu.pack(anchor="w", padx=15, pady=(20, 0))
+        def label(master, key, **kwargs):
+            widget = ctk.CTkLabel(master, text=self.t(key), **kwargs)
+            self._texts.append((widget, key))
+            return widget
 
-        # Ajustes del UUU: solo se muestran con el UUU activado. Los widgets
-        # existen siempre, así la ruta guardada se conserva aunque esté oculto.
-        self.uuu_frame = ctk.CTkFrame(self.right_frame, fg_color="transparent")
-        self.lbl_cfg_uuu_dll = ctk.CTkLabel(self.uuu_frame, text=self.t("cfg_uuu_dll"), wraplength=265, justify="left")
-        self.lbl_cfg_uuu_dll.pack(anchor="w", padx=15, pady=(10, 0))
-        self.ent_uuu_dll = ctk.CTkEntry(self.uuu_frame)
-        self.ent_uuu_dll.pack(fill="x", padx=15, pady=5)
-        self.btn_browse_uuu_dll = ctk.CTkButton(self.uuu_frame, text=self.t("btn_browse"), command=self.browse_uuu)
-        self.btn_browse_uuu_dll.pack(anchor="e", padx=15)
+        def path_field(master, command):
+            row = ctk.CTkFrame(master, fg_color="transparent")
+            row.pack(fill="x", padx=8, pady=(2, 10))
+            entry = ctk.CTkEntry(row, height=32)
+            entry.pack(side="left", fill="x", expand=True)
+            button = ctk.CTkButton(row, text=self.t("btn_browse"), width=64, height=32, command=command)
+            button.pack(side="left", padx=(6, 0))
+            self._texts.append((button, "btn_browse"))
+            return entry, button
 
-        self.btn_save = ctk.CTkButton(self.right_frame, text=self.t("btn_save"), command=self.save_profile_data, fg_color="#0078D7")
-        self.btn_save.pack(fill="x", padx=15, pady=(20, 15))
+        self.lbl_cfg_exe = ctk.CTkLabel(area, text=self.t("cfg_exe"), text_color=theme.MUTED)
+        self.lbl_cfg_exe.pack(anchor="w", padx=8)
+        self.ent_exe, self.btn_browse_exe = path_field(area, self.browse_exe)
+        self.lbl_cfg_paks = ctk.CTkLabel(area, text=self.t("cfg_paks"), text_color=theme.MUTED)
+        self.lbl_cfg_paks.pack(anchor="w", padx=8)
+        self.ent_paks, self.btn_browse_paks = path_field(area, self.browse_paks)
+
+        # --- Consola: ninguna, la del launcher o el UUU ---
+        label(area, "cfg_console", font=theme.font(14, bold=True)).pack(anchor="w", padx=8, pady=(8, 2))
+        self._console_mode = CONSOLE_OFF
+        self.seg_console = ctk.CTkSegmentedButton(area, height=32, command=self._on_console_picked)
+        self.seg_console.pack(fill="x", padx=8, pady=(2, 6))
+        self.lbl_console_hint = ctk.CTkLabel(area, text="", text_color=theme.MUTED, font=theme.font(12),
+                                             wraplength=250, justify="left")
+        self.lbl_console_hint.pack(anchor="w", padx=8, pady=(0, 8))
+
+        self.own_frame = ctk.CTkFrame(area, fg_color="transparent")
+        row = ctk.CTkFrame(self.own_frame, fg_color="transparent")
+        row.pack(fill="x", padx=8, pady=(0, 8))
+        label(row, "cfg_console_key", text_color=theme.MUTED).pack(side="left")
+        self.menu_key = ctk.CTkOptionMenu(row, values=CONSOLE_KEYS, width=100)
+        self.menu_key.pack(side="right")
+        label(self.own_frame, "cfg_startup", text_color=theme.MUTED).pack(anchor="w", padx=8)
+        self.txt_startup = ctk.CTkTextbox(self.own_frame, height=78, font=theme.font(12, mono=True))
+        self.txt_startup.pack(fill="x", padx=8, pady=(2, 8))
+
+        self.uuu_frame = ctk.CTkFrame(area, fg_color="transparent")
+        self.lbl_cfg_uuu_dll = ctk.CTkLabel(self.uuu_frame, text=self.t("cfg_uuu_dll"), text_color=theme.MUTED)
+        self.lbl_cfg_uuu_dll.pack(anchor="w", padx=8)
+        self.ent_uuu_dll, self.btn_browse_uuu_dll = path_field(self.uuu_frame, self.browse_uuu)
 
     # ==================================================================
     # Lista de perfiles / selección
@@ -227,15 +251,16 @@ class HomeView(ctk.CTkFrame):
         self._mod_sizes = dict(mods)
         for name, size in mods:
             var = ctk.BooleanVar(value=(name not in disabled))
-            row = ctk.CTkFrame(self.mods_checklist, fg_color="transparent")
+            row = ctk.CTkFrame(self.mods_checklist, fg_color=theme.SURFACE_2, corner_radius=8)
             row.delete_btn = ctk.CTkButton(
                 row, text="✕", width=28, height=24, fg_color="transparent",
-                text_color="gray", hover_color="#842030",
+                text_color=theme.MUTED, hover_color=theme.DANGER_BG,
                 command=lambda n=name: self.ask_delete_mod(n))
-            row.delete_btn.pack(side="right", padx=(4, 4))
-            ctk.CTkLabel(row, text=format_size(size), text_color="gray").pack(side="right", padx=(8, 0))
-            row.check = ctk.CTkCheckBox(row, text=name, variable=var, command=self.save_mod_selection)
-            row.check.pack(side="left", padx=(8, 0))
+            row.delete_btn.pack(side="right", padx=(4, 6), pady=6)
+            ctk.CTkLabel(row, text=format_size(size), text_color=theme.MUTED).pack(side="right", padx=(8, 0))
+            row.check = ctk.CTkSwitch(row, text=name, variable=var, command=self.save_mod_selection,
+                                      switch_width=34, switch_height=18)
+            row.check.pack(side="left", padx=(10, 0))
             self._mod_vars[name], self._mod_rows[name] = var, row
         self._apply_filter()
         self._update_count()
@@ -249,7 +274,7 @@ class HomeView(ctk.CTkFrame):
             row.pack_forget()
         for name, row in self._mod_rows.items():
             if text in name.lower():
-                row.pack(fill="x", pady=3)
+                row.pack(fill="x", pady=(0, 5), padx=(0, 4))
                 shown += 1
         if not shown:
             if self._mod_rows:
@@ -376,28 +401,65 @@ class HomeView(ctk.CTkFrame):
         # Jugar usa lo que se ve en los campos aunque no se pulsara "Guardar".
         self._persist_profile_fields(prof)
 
+        exe, paks = self._path_in(self.ent_exe), self._path_in(self.ent_paks)
+        if (self._console_mode == CONSOLE_OWN and os.path.isfile(exe) and os.path.isdir(paks)
+                and not ModLogic.anticheat(exe, paks) and ModLogic.console_needs_download(exe, paks)):
+            self.app.confirm(
+                self.t("console_download_msg", version=UE4SS_VERSION, size=round(UE4SS_SIZE / 1e6, 1)),
+                on_yes=self._download_console_then_play, title=self.t("console_download_title"),
+                yes_label=self.t("btn_download"))
+            return
+
         self.app.playing = True
         self.app.set_busy(True)
         self._stop_waiting = threading.Event()
-        threading.Thread(target=self._launch_worker, args=(prof, self._stop_waiting), daemon=True).start()
+        self.app.start_thread(self._launch_worker, prof, self._stop_waiting)
         self._poll_launch_result()
         # Minimizar (no esconder) el launcher mientras se juega, salvo que el
         # lanzamiento falle al momento.
         self.after(1500, lambda: self.app.playing and self.app.iconify())
 
     def _launch_worker(self, profile_name, stop):
-        self._result_queue.put(ModLogic.launch_game(profile_name, stop))   # nunca lanza excepciones
+        on_event = lambda kind, value: self._result_queue.put((kind, value))
+        self._result_queue.put(("closed", ModLogic.launch_game(profile_name, stop, on_event)))   # nunca lanza excepciones
 
     def _poll_launch_result(self):
         try:
-            result = self._result_queue.get_nowait()
+            while True:
+                kind, value = self._result_queue.get_nowait()
+                if kind == "closed":
+                    self._on_game_closed(value)
+                    return
+                self._on_launch_event(kind, value)
         except queue.Empty:
             self.after(200, self._poll_launch_result)
-            return
-        self._on_game_closed(result)
+
+    def _on_launch_event(self, kind, value):
+        if kind == "console":
+            self.app.console_view.attach(value)
+            self.app.show_view("console")
+        elif kind == "inject_error":
+            self.app.console_view.detach()
+            self.app.notify("warning", self.t(value), title=self.t("cfg_console"), sticky=True)
+
+    def _download_console_then_play(self):
+        def work():
+            download_ue4ss()
+            return {}
+
+        def done(result):
+            self.app.banner.resolve("console_download")
+            if result.get("error"):
+                self.app.notify("error", self.t("console_download_failed", error=result.get("detail", "")),
+                                title=self.t("err_title"))
+            else:
+                self.play_game()
+        self.app.notify("info", self.t("console_downloading"), sticky=True, key="console_download")
+        self.app._run_task(work, done)
 
     def _on_game_closed(self, result):
         self.app.playing = False
+        self.app.console_view.detach()
         self.app.set_busy(False)
         self.app.banner.resolve("game")
         self.app.deiconify()
@@ -405,8 +467,10 @@ class HomeView(ctk.CTkFrame):
 
         if not result["success"]:
             self.app.notify("error", self._describe_error(result), title=self.t("err_launch_title"))
+        self.refresh_playtime()
         if result["warning"]:
-            self.app.notify("warning", self.t(result["warning"]), title="UUU")
+            self.app.notify("warning", self.t(result["warning"], name=result.get("warning_name", "")),
+                            title=self.t("cfg_console"))
         failed = dict(result["failed_in"] + result["failed_out"])
         if failed:
             names = "\n".join(f"- {name}: {err}" for name, err in list(failed.items())[:8])
@@ -418,7 +482,8 @@ class HomeView(ctk.CTkFrame):
         state = "disabled" if busy else "normal"
         for w in (self.combo_profiles, self.btn_new_profile, self.btn_rename_profile,
                   self.btn_delete_profile, self.btn_new_ok, self.btn_add_mods,
-                  self.btn_refresh_mods, self.btn_all, self.btn_none, self.btn_save):
+                  self.btn_refresh_mods, self.btn_all, self.btn_none, self.btn_save,
+                  self.seg_console, self.menu_key, self.btn_browse_exe, self.btn_browse_paks, self.btn_browse_uuu_dll):
             w.configure(state=state)
         for row in self._mod_rows.values():
             row.check.configure(state=state)
@@ -427,8 +492,7 @@ class HomeView(ctk.CTkFrame):
         self.btn_play.configure(
             state="normal" if playing or not busy else "disabled",
             text=self.t("btn_restore_now" if playing else "play"),
-            fg_color="#8a6d1a" if playing else "#28a745",
-            hover_color="#6b5412" if playing else "#218838")
+            **(theme.GHOST if playing else theme.PRIMARY))
 
     def _describe_error(self, result):
         err = result.get("error") or ""
@@ -538,29 +602,53 @@ class HomeView(ctk.CTkFrame):
         self.load_mods_list()
         self.app.notify("success", self.t("profile_deleted", name=prof))
 
-    def _update_uuu_visibility(self):
-        """Muestra el panel de configuración del UUU solo si está activado."""
-        if self.chk_uuu_var.get():
-            if not self.uuu_frame.winfo_ismapped():
-                self.uuu_frame.pack(fill="x", after=self.chk_uuu)
+    def _set_console_mode(self, mode):
+        """Marca la opción y muestra solo sus ajustes. Lo que hay en los
+        ocultos se conserva."""
+        self._console_mode = mode
+        names = {m: self.t("console_" + m) for m in (CONSOLE_OFF, CONSOLE_OWN, CONSOLE_UUU)}
+        self.seg_console.configure(values=list(names.values()))
+        self.seg_console.set(names[mode])
+        self.lbl_console_hint.configure(text=self.t(f"console_{mode}_hint"))
+        for frame, owner in ((self.own_frame, CONSOLE_OWN), (self.uuu_frame, CONSOLE_UUU)):
+            frame.pack_forget()
+            if owner == mode:
+                frame.pack(fill="x", after=self.lbl_console_hint)
+
+    def _on_console_picked(self, name):
+        for mode in (CONSOLE_OFF, CONSOLE_OWN, CONSOLE_UUU):
+            if name == self.t("console_" + mode):
+                self._set_console_mode(mode)
+
+    def refresh_playtime(self):
+        prof = self.combo_profiles.get()
+        seconds = ModLogic.load_profile_config(prof).get("playtime") if prof != "---" else None
+        if not isinstance(seconds, (int, float)) or seconds < 60:
+            text = self.t("never_played") if prof != "---" and not seconds else ""
         else:
-            self.uuu_frame.pack_forget()
+            hours, minutes = divmod(int(seconds // 60), 60)
+            text = self.t("played", time=f"{hours} h {minutes} min" if hours else f"{minutes} min")
+        self.lbl_playtime.configure(text=text)
 
     def load_profile_data(self, profile_name):
         for ent in (self.ent_exe, self.ent_paks, self.ent_uuu_dll):
             ent.delete(0, 'end')
-        self.chk_uuu_var.set(False)
-
+        self.txt_startup.delete("1.0", "end")
+        self.menu_key.set(CONSOLE_KEYS[0])
+        self.refresh_playtime()
         if profile_name == "---":
-            self._update_uuu_visibility()
+            self._set_console_mode(CONSOLE_OFF)
             return
 
         cfg = ModLogic.load_profile_config(profile_name)
         for ent, key in ((self.ent_exe, "exe_path"), (self.ent_paks, "paks_path"), (self.ent_uuu_dll, "uuu_dll_path")):
             ent.insert(0, str(cfg.get(key) or ""))
             ent.xview_moveto(1)   # que se vea el final de la ruta, que es lo útil
-        self.chk_uuu_var.set(bool(cfg.get("use_uuu", False)))
-        self._update_uuu_visibility()
+        if cfg.get("console_key") in CONSOLE_KEYS:
+            self.menu_key.set(cfg["console_key"])
+        startup = cfg.get("startup_commands")
+        self.txt_startup.insert("1.0", "\n".join(map(str, startup)) if isinstance(startup, list) else "")
+        self._set_console_mode(ModLogic.console_mode(cfg))
 
     def save_profile_data(self):
         prof = self.combo_profiles.get()
@@ -582,7 +670,7 @@ class HomeView(ctk.CTkFrame):
     def _uuu_selection_ok(self):
         """True si el UUU está desactivado, o si está activado y se ha
         seleccionado su .exe o su .dll (el launcher no lo incluye)."""
-        if not self.chk_uuu_var.get():
+        if self._console_mode != CONSOLE_UUU:
             return True
         path = self._path_in(self.ent_uuu_dll)
         return os.path.isfile(path) and path.lower().endswith((".exe", ".dll"))
@@ -607,7 +695,10 @@ class HomeView(ctk.CTkFrame):
                 profile_name,
                 exe_path=self._path_in(self.ent_exe),
                 paks_path=self._path_in(self.ent_paks),
-                use_uuu=bool(self.chk_uuu_var.get()),
+                console=self._console_mode,
+                use_uuu=self._console_mode == CONSOLE_UUU,
+                console_key=self.menu_key.get(),
+                startup_commands=[c.strip() for c in self.txt_startup.get("1.0", "end").splitlines() if c.strip()],
                 uuu_dll_path=self._path_in(self.ent_uuu_dll),
             )
             return True
@@ -667,7 +758,6 @@ class HomeView(ctk.CTkFrame):
         self.btn_open_folder.configure(text=t("btn_open_folder"))
         self.btn_add_mods.configure(text=t("btn_add_mods"))
         self.btn_refresh_mods.configure(text=t("btn_refresh_mods"))
-        self.lbl_mod_hint.configure(text=t("mods_selection_hint"))
         self.btn_new_profile.configure(text=t("btn_new"))
         self.btn_delete_profile.configure(text=t("btn_delete"))
         self.btn_new_ok.configure(text=t("rename_ok" if self._renaming else "btn_create"))
@@ -680,11 +770,10 @@ class HomeView(ctk.CTkFrame):
         self.lbl_profile_settings.configure(text=t("cfg_title"))
         self.lbl_cfg_exe.configure(text=t("cfg_exe"))
         self.lbl_cfg_paks.configure(text=t("cfg_paks"))
-        self.btn_browse_exe.configure(text=t("btn_browse"))
-        self.btn_browse_paks.configure(text=t("btn_browse"))
         self.btn_save.configure(text=t("btn_save"))
-        self.chk_uuu.configure(text=t("cfg_uuu"))
         self.lbl_cfg_uuu_dll.configure(text=t("cfg_uuu_dll"))
-        self.btn_browse_uuu_dll.configure(text=t("btn_browse"))
+        for widget, key in self._texts:
+            widget.configure(text=t(key))
+        self._set_console_mode(self._console_mode)
         self.refresh_profile_panel()
         self.load_mods_list()

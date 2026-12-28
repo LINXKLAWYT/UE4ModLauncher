@@ -93,6 +93,8 @@ footer{padding:36px 0;color:var(--muted);font-size:13.5px}
 .foot-links a{color:var(--muted);text-decoration:none}
 .foot-links a:hover{color:var(--ink)}
 </style>
+<link rel="stylesheet" href="site.css">
+<link rel="icon" href="img/logo.webp" type="image/webp">
 </head>
 <body>
 
@@ -126,7 +128,7 @@ footer{padding:36px 0;color:var(--muted);font-size:13.5px}
         <li><a class="navlink" href="#exe"><span lang="es">El .exe del juego</span><span lang="en">The game .exe</span></a></li>
         <li><a class="navlink" href="#paks"><span lang="es">La carpeta Paks</span><span lang="en">The Paks folder</span></a></li>
         <li><a class="navlink" href="#data"><span lang="es">Perfiles y mods</span><span lang="en">Profiles and mods</span></a></li>
-        <li><a class="navlink" href="#uuu"><span lang="es">Universal UE4 Unlocker</span><span lang="en">Universal UE4 Unlocker</span></a></li>
+        <li><a class="navlink" href="#uuu"><span lang="es">Consola en el juego</span><span lang="en">In-game console</span></a></li>
         <li><a class="navlink" href="#av"><span lang="es">Errores del antivirus</span><span lang="en">Antivirus errors</span></a></li>
       </ul>
     </nav>
@@ -142,7 +144,7 @@ footer{padding:36px 0;color:var(--muted);font-size:13.5px}
       <li><a class="navlink" href="#exe"><span lang="es">El .exe del juego</span><span lang="en">The game .exe</span></a></li>
       <li><a class="navlink" href="#paks"><span lang="es">La carpeta Paks</span><span lang="en">The Paks folder</span></a></li>
       <li><a class="navlink" href="#data"><span lang="es">Perfiles y mods</span><span lang="en">Profiles and mods</span></a></li>
-      <li><a class="navlink" href="#uuu"><span lang="es">Universal UE4 Unlocker</span><span lang="en">Universal UE4 Unlocker</span></a></li>
+      <li><a class="navlink" href="#uuu"><span lang="es">Consola en el juego</span><span lang="en">In-game console</span></a></li>
       <li><a class="navlink" href="#av"><span lang="es">Errores del antivirus</span><span lang="en">Antivirus errors</span></a></li>
     </ul>
 
@@ -274,44 +276,23 @@ footer{padding:36px 0;color:var(--muted);font-size:13.5px}
       </div>
     </section>
 
-    <!-- ============ UUU ============ -->
+    <!-- ============ CONSOLA ============ -->
     <section id="uuu">
       <div lang="es">
-        <h2>Universal UE4 Unlocker (UUU)</h2>
-        <p class="sub">Si activas el UUU en un perfil, el launcher abre su programa (<code>UuuClient.exe</code>) junto con el juego. El launcher no lo incluye ni lo descarga automáticamente.</p>
-        <div class="card">
-          <h3>¿De dónde se descarga?</h3>
-          <p>Descarga el Universal UE4 Unlocker desde su página oficial de FRAMED:</p>
-          <p><a class="btn" href="https://framedsc.com/GeneralGuides/universal_ue4_consoleunlocker.htm" target="_blank" rel="noopener">Abrir página oficial de UUU</a></p>
-          <p>La página indica que los binarios del UUU v3 se distribuyen únicamente desde FRAMED. Actualmente muestra <b>Universal UE4 Unlocker v3.0.21</b>.</p>
-        </div>
-        <h3>Después de descargarlo</h3>
-        <ol>
-          <li>Descarga el ZIP desde la página oficial de FRAMED y extráelo en una carpeta.</li>
-          <li>En el perfil del launcher, activa la opción de <b>Universal UE4 Unlocker (UUU)</b>.</li>
-          <li>Pulsa <b>Buscar</b> y selecciona <code>UuuClient.exe</code> dentro de la carpeta que has extraído. Si seleccionas el <code>.dll</code>, el launcher busca el programa que está a su lado.</li>
-          <li>Inicia el juego desde el launcher. Se abrirá también el UUU (Windows puede pedirte permiso de administrador): elige el proceso del juego e inyecta el DLL desde su ventana.</li>
-        </ol>
-        <div class="note"><p><b>No redistribuyas el DLL ni el resto de binarios del UUU dentro de este proyecto.</b> El launcher solo guarda la ruta y abre el programa que tú has descargado; la inyección la hace el propio UUU.</p></div>
+        <h2>Consola en el juego</h2>
+        <p class="sub">En los ajustes de cada perfil eliges qué consola usar: ninguna, la del launcher o el UUU.</p>
+        <div class="card"><h3>La consola del launcher</h3><ol><li>En <b>Consola en el juego</b>, elige <b>Launcher</b> y la tecla que quieras.</li><li>Pulsa <b>Jugar</b>. La primera vez se descarga su motor, UE4SS (software libre, unos 9 MB, de su GitHub oficial). No se instala nada en el juego.</li><li>En el juego, pulsa la tecla (<b>F10</b> por defecto) y escribe el comando. Púlsala dos veces para verla en grande.</li><li>También puedes enviar comandos desde la pestaña <b>Consola</b> del launcher.</li></ol></div>
+        <div class="card"><h3>El UUU</h3><ol><li>Descárgalo de su <a href="https://framedsc.com/GeneralGuides/universal_ue4_consoleunlocker.htm" target="_blank" rel="noopener">página oficial</a> y extráelo en una carpeta.</li><li>En <b>Consola en el juego</b>, elige <b>UUU</b> y pulsa <b>Buscar</b>.</li><li>Selecciona <code>UniversalUE4Unlocker.dll</code> y el launcher lo inyectará al jugar. Si prefieres hacerlo a mano, selecciona <code>UuuClient.exe</code> y se abrirá su programa.</li></ol></div>
+        <div class="card"><h3>Si no funciona</h3><ul><li><b>La tecla no hace nada:</b> espera a que se vea el menú del juego o prueba con otra tecla.</li><li><b>El juego no ha permitido cargarla:</b> si el juego se ejecuta como administrador, abre también el launcher como administrador.</li><li><b>La ha bloqueado el antivirus:</b> cargar un .dll en otro programa es algo que muchos antivirus vigilan. Mira el apartado del antivirus.</li><li>Algunos juegos no aceptan ciertos comandos, como <code>god</code> o <code>fly</code>.</li></ul></div>
+        <div class="note"><p><b>Solo para juegos de un jugador.</b> Si el juego lleva anti-cheat (Easy Anti-Cheat, BattlEye…), el launcher no carga ninguna consola, porque podrían banearte.</p></div>
       </div>
-
       <div lang="en">
-        <h2>Universal UE4 Unlocker (UUU)</h2>
-        <p class="sub">If you enable UUU in a profile, the launcher opens its program (<code>UuuClient.exe</code>) together with the game. The launcher does not include it or download it automatically.</p>
-        <div class="card">
-          <h3>Where do I download it?</h3>
-          <p>Download the Universal UE4 Unlocker from its official FRAMED page:</p>
-          <p><a class="btn" href="https://framedsc.com/GeneralGuides/universal_ue4_consoleunlocker.htm" target="_blank" rel="noopener">Open official UUU page</a></p>
-          <p>The page states that the UUU v3 binaries are distributed only from FRAMED. It currently lists <b>Universal UE4 Unlocker v3.0.21</b>.</p>
-        </div>
-        <h3>After downloading it</h3>
-        <ol>
-          <li>Download the ZIP from the official FRAMED page and extract it to a folder.</li>
-          <li>In the launcher's profile, enable the <b>Universal UE4 Unlocker (UUU)</b> option.</li>
-          <li>Click <b>Browse</b> and select <code>UuuClient.exe</code> from the extracted folder. If you select the <code>.dll</code>, the launcher looks for the program next to it.</li>
-          <li>Launch the game from the launcher. UUU opens too (Windows may ask for administrator permission): pick the game's process and inject the DLL from its window.</li>
-        </ol>
-        <div class="note"><p><b>Do not redistribute the UUU DLL or its other binaries inside this project.</b> The launcher only stores the path and opens the program you downloaded; UUU itself does the injection.</p></div>
+        <h2>In-game console</h2>
+        <p class="sub">In each profile's settings you choose which console to use: none, the launcher's or UUU.</p>
+        <div class="card"><h3>The launcher's console</h3><ol><li>Under <b>In-game console</b>, choose <b>Launcher</b> and the key you want.</li><li>Hit <b>Play</b>. The first time, it downloads its engine, UE4SS (free software, about 9 MB, from its official GitHub). Nothing is installed in the game.</li><li>In the game, press the key (<b>F10</b> by default) and type the command. Press it twice for the large view.</li><li>You can also send commands from the launcher's <b>Console</b> tab.</li></ol></div>
+        <div class="card"><h3>UUU</h3><ol><li>Download it from its <a href="https://framedsc.com/GeneralGuides/universal_ue4_consoleunlocker.htm" target="_blank" rel="noopener">official page</a> and extract it to a folder.</li><li>Under <b>In-game console</b>, choose <b>UUU</b> and click <b>Browse</b>.</li><li>Select <code>UniversalUE4Unlocker.dll</code> and the launcher will inject it when you play. If you would rather do it by hand, select <code>UuuClient.exe</code> and its program will open.</li></ol></div>
+        <div class="card"><h3>If it does not work</h3><ul><li><b>The key does nothing:</b> wait until the game's menu shows, or try another key.</li><li><b>The game did not allow it:</b> if the game runs as administrator, open the launcher as administrator too.</li><li><b>Your antivirus blocked it:</b> many antivirus programs watch for a .dll being loaded into another program. See the antivirus section.</li><li>Some games do not accept certain commands, such as <code>god</code> or <code>fly</code>.</li></ul></div>
+        <div class="note"><p><b>Single-player games only.</b> If the game has an anti-cheat (Easy Anti-Cheat, BattlEye…), the launcher does not load any console, because you could get banned.</p></div>
       </div>
     </section>
 
