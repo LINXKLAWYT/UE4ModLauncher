@@ -139,30 +139,15 @@ button.btn{font:inherit;font-weight:700}
   </div>
 </header>
 
-<div class="shell">
-  <aside class="sidebar">
-    <p class="sidebar-label"><span lang="es">En esta página</span><span lang="en">On this page</span></p>
-    <nav aria-label="Secciones">
-      <ul>
-        <li><a class="navlink" href="#form"><span lang="es">Escríbenos</span><span lang="en">Write to us</span></a></li>
-        <li><a class="navlink" href="#other"><span lang="es">Otras formas de contacto</span><span lang="en">Other ways to reach us</span></a></li>
-      </ul>
-    </nav>
-  </aside>
+<header class="page-head">
+  <div class="wrap">
+    <h1><span lang="es">Escríbenos</span><span lang="en">Write to us</span></h1>
+    <p class="lead"><span lang="es">Una duda, un error o una idea: tu mensaje llega al correo del proyecto.</span><span lang="en">A question, a bug or an idea: your message goes to the project's mailbox.</span></p>
+  </div>
+</header>
 
-  <main>
-    <h1><span lang="es">Contacto</span><span lang="en">Contact</span></h1>
-    <p class="lead">
-      <span lang="es">Para cualquier cosa: una duda, un error, una sugerencia… Escribe tu mensaje y llegará directamente al correo del proyecto.</span>
-      <span lang="en">For anything at all: a question, a bug, a suggestion… Write your message and it will reach the project's mailbox directly.</span>
-    </p>
-    <ul class="jump">
-      <li><a class="navlink" href="#form"><span lang="es">Escríbenos</span><span lang="en">Write to us</span></a></li>
-      <li><a class="navlink" href="#other"><span lang="es">Otras formas de contacto</span><span lang="en">Other ways to reach us</span></a></li>
-    </ul>
-
+<main class="wrap contact-grid">
     <section id="form">
-      <h2><span lang="es">Escríbenos</span><span lang="en">Write to us</span></h2>
       <form class="contact" id="contact-form" novalidate>
         <div class="field">
           <label for="name"><span lang="es">Nombre</span><span lang="en">Name</span></label>
@@ -203,22 +188,12 @@ button.btn{font:inherit;font-weight:700}
       </form>
     </section>
 
-    <section id="other">
-      <div lang="es">
-        <h2>Otras formas de contacto</h2>
-        <p>Si prefieres escribir desde tu aplicación de correo, el mensaje llega al mismo sitio:</p>
-        <p><a href="mailto:linxklawyt@hotmail.com">linxklawyt@hotmail.com</a></p>
-        <p>Antes de escribir por un problema con el programa, mira la <a href="help.html">guía de ayuda</a>: explica cómo encontrar el .exe, la carpeta Paks y cómo solucionar los bloqueos del antivirus.</p>
-      </div>
-      <div lang="en">
-        <h2>Other ways to reach us</h2>
-        <p>If you prefer to write from your own email app, the message goes to the same place:</p>
-        <p><a href="mailto:linxklawyt@hotmail.com">linxklawyt@hotmail.com</a></p>
-        <p>Before writing about a problem with the program, check the <a href="help.html">help guide</a>: it explains how to find the .exe, the Paks folder and how to fix antivirus blocks.</p>
-      </div>
-    </section>
-  </main>
-</div>
+  <aside class="contact-side" id="other">
+    <a class="tile" href="help.html"><h2><span lang="es">¿Es un problema con la app?</span><span lang="en">Is it a problem with the app?</span></h2><p><span lang="es">Mira antes la ayuda: explica el .exe, la carpeta Paks, la consola y el antivirus.</span><span lang="en">Check the help page first: it covers the .exe, the Paks folder, the console and antivirus.</span></p><span class="go"><span lang="es">Ir a Ayuda</span><span lang="en">Go to Help</span></span></a>
+    <a class="tile" href="mailto:linxklawyt@hotmail.com"><h2><span lang="es">Desde tu correo</span><span lang="en">From your own email</span></h2><p><span lang="es">El mensaje llega al mismo sitio.</span><span lang="en">The message goes to the same place.</span></p><span class="go">linxklawyt@hotmail.com</span></a>
+    <div class="tile"><h2><span lang="es">Si vas a avisar de un error</span><span lang="en">If you are reporting a bug</span></h2><p><span lang="es">Cuéntanos qué juego es, qué estabas haciendo y qué sale en <b>Ajustes → Abrir registro</b>.</span><span lang="en">Tell us which game it is, what you were doing and what <b>Settings → Open log</b> shows.</span></p></div>
+  </aside>
+</main>
 
 <footer>
   <div class="wrap foot-row">
