@@ -4,8 +4,14 @@ name: Update releases.json
 
 on:
   release:
-    types: [published, edited, deleted, released]
+    # Sin "released": al publicar llega junto con "published" y las dos
+    # ejecuciones chocaban al hacer push.
+    types: [published, edited, deleted]
   workflow_dispatch:
+
+# De una en una: cada ejecución parte del commit de la anterior.
+concurrency:
+  group: releases-json
 
 permissions:
   contents: write
