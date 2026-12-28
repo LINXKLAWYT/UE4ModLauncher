@@ -1,15 +1,15 @@
 import os
 import sys
 import json
-
-
+import logging
 import shutil
+from logging.handlers import RotatingFileHandler
 
 APP_NAME = "UE4ModLauncher"
 
 # Bump this on every release so it matches the tag you publish on GitHub
 # (e.g. tag "v1.2.0" -> APP_VERSION = "1.2.0"); the update check compares them.
-APP_VERSION = "1.6.1"
+APP_VERSION = "1.7"
 GITHUB_REPO = "LINXKLAWYT/UE4ModLauncher"
 RELEASES_URL = f"https://github.com/{GITHUB_REPO}/releases"
 LATEST_RELEASE_API = f"https://api.github.com/repos/{GITHUB_REPO}/releases/latest"
@@ -56,6 +56,49 @@ def _get_legacy_base_dir():
 BASE_DIR = get_base_dir()
 os.makedirs(BASE_DIR, exist_ok=True)
 
+# Small rotating log, so a failure on someone's PC can be diagnosed.
+LOG_FILE = os.path.join(BASE_DIR, "launcher.log")
+log = logging.getLogger(APP_NAME)
+
+
+def _init_logging():
+    if log.handlers:
+        return
+    log.setLevel(logging.INFO)
+    try:
+        handler = RotatingFileHandler(LOG_FILE, maxBytes=256 * 1024, backupCount=1, encoding="utf-8")
+    except OSError:
+        handler = logging.NullHandler()
+    handler.setFormatter(logging.Formatter("%(asctime)s %(levelname)s %(message)s"))
+    log.addHandler(handler)
+
+
+_init_logging()
+
+
+def read_json(path):
+    """Contents of a JSON file as a dict; {} if missing, corrupt or not a dict."""
+    try:
+        with open(path, 'r', encoding='utf-8-sig') as f:
+            data = json.load(f)
+        return data if isinstance(data, dict) else {}
+    except (OSError, ValueError):
+        return {}
+
+
+def write_json(path, data):
+    """
+    Atomic write (temp file + replace): a crash or power cut in the middle
+    leaves the previous file intact instead of a half-written one.
+    Raises OSError if it can't be written.
+    """
+    tmp = path + ".tmp"
+    with open(tmp, 'w', encoding='utf-8') as f:
+        json.dump(data, f, indent=4, ensure_ascii=False)
+        f.flush()
+        os.fsync(f.fileno())
+    os.replace(tmp, path)
+
 # Settings and the "where is my data" pointer always stay in AppData: the
 # app has to find them before it knows where the profiles are.
 MAIN_CONFIG_FILE = os.path.join(BASE_DIR, "launcher_settings.json")
@@ -90,12 +133,8 @@ def apply_data_dir(root):
 
 
 def read_location_pointer():
-    try:
-        with open(LOCATION_FILE, 'r', encoding='utf-8') as f:
-            path = json.load(f).get("path")
-        return path if isinstance(path, str) and path else None
-    except (OSError, ValueError, AttributeError):
-        return None
+    path = read_json(LOCATION_FILE).get("path")
+    return path if isinstance(path, str) and path else None
 
 
 def write_location_pointer(root):
@@ -108,8 +147,7 @@ def write_location_pointer(root):
             return False
         return True
     try:
-        with open(LOCATION_FILE, 'w', encoding='utf-8') as f:
-            json.dump({"path": os.path.abspath(root)}, f, indent=4)
+        write_json(LOCATION_FILE, {"path": os.path.abspath(root)})
         return True
     except OSError:
         return False
@@ -194,8 +232,8 @@ LANG = {
         "cfg_exe": "Game .exe Path:",
         "cfg_paks": "Game 'Paks' Folder Path:",
         "cfg_uuu": "Use Universal UE4 Unlocker (UUU)",
-        "cfg_uuu_dll": "UUU .dll file (UniversalUE4Unlocker.dll):",
-        "err_uuu_dll": "To use UUU, select its .dll file with the Browse button.",
+        "cfg_uuu_dll": "UUU program (its .exe or .dll):",
+        "err_uuu_dll": "To use UUU, select its program (UuuClient.exe) or its .dll with the Browse button.",
         "btn_browse": "Browse",
         "btn_save": "Save",
         "btn_delete": "🗑 Delete",
@@ -211,17 +249,17 @@ LANG = {
         "err_exe_missing": "The configured .exe path no longer exists. Check its settings.",
         "err_paks_missing": "The configured 'Paks' folder no longer exists. Check its settings.",
         "err_launch_generic": "Could not launch the game.\n\n{error}",
-        "err_partial_move": "The game closed, but some mod files could not be moved automatically:\n{files}\n\nPlease check them manually in the profile's Mods folder or the game's ~mods folder.",
+        "err_partial_move": "Some mod files could not be moved:\n{files}\n\nIf any are still in the game folder, the launcher will try again the next time you open it.",
         "recovered_title": "Mods recovered",
         "recovered_msg": "The launcher was closed unexpectedly during a previous session.\n{count} mod file(s) were found in the game folder and moved back into the profile.",
-        "recovery_failed_msg": "Could not fully recover mods left over from a previous session (profile '{profile}'). Please check the game's ~mods folder manually.",
+        "recovery_failed_msg": "Some mods from a previous session (profile '{profile}') are still in the game folder:\n{files}\n\nIs the game still running? Close it and restart the launcher to try again.",
         "confirm_delete_title": "Delete profile",
         "confirm_delete_msg": "Delete profile '{name}' and all its local mod files? This cannot be undone.",
         "invalid_profile_name": "That name isn't valid for a folder. Please use a different profile name.",
         "btn_open_folder": "📂 Open",
         "btn_add_mods": "➕ Add mods",
         "btn_refresh_mods": "🔄 Refresh mods",
-        "mods_selection_hint": "Select the mods you want to activate when launching the game.",
+        "mods_selection_hint": "Ticked mods are loaded into the game when you launch it.",
         "err_no_profile": "Create a profile first with the '➕ New' button.",
         "err_open_folder": "Could not open the folder.",
         "err_copy_mods": "Could not copy the following file(s):\n{files}",
@@ -279,6 +317,40 @@ LANG = {
         "reset_failed": "Could not reset app data.\n\n{error}",
         "reset_done": "App data reset. {count} profile(s) kept their mods.",
         "btn_help": "❓ Help",
+        "btn_rename": "✏ Rename",
+        "rename_ok": "Rename",
+        "profile_renamed": "Profile renamed to '{name}'.",
+        "err_rename": "Could not rename the profile. Close any window or program using its folder and try again.\n{error}",
+        "err_delete_profile": "Could not delete the profile completely. Close any window or program using its folder and try again.\n{error}",
+        "err_save_mods": "Could not save the mod selection: {error}",
+        "err_save_profile": "Could not save the profile: {error}",
+        "mods_count": "{active} of {total} active · {size}",
+        "no_mods_hint": "This profile has no mods yet. Use '➕ Add mods' to add .pak files or a .zip that contains them.",
+        "no_mods_match": "No mod matches the filter.",
+        "filter_placeholder": "Filter mods…",
+        "btn_all": "All on",
+        "btn_none": "All off",
+        "confirm_delete_mod_title": "Delete mod",
+        "confirm_delete_mod_msg": "Delete '{name}' from this profile? This cannot be undone.",
+        "mod_deleted": "'{name}' deleted.",
+        "err_delete_mod": "Could not delete '{name}': {error}",
+        "mods_added": "{count} mod(s) added.",
+        "mods_added_none": "No .pak files were found in what you selected.",
+        "mods_file_type": "Mods (.pak, .zip)",
+        "paks_detected": "'Paks' folder detected automatically:\n{path}",
+        "err_pending_state": "Mods from a previous session are still in the game folder and could not be recovered. Close the game if it is still running and try again.",
+        "uuu_not_found": "The game was launched, but UUU was not opened: no UUU program was found next to the selected .dll. Select UuuClient.exe instead.",
+        "uuu_not_started": "The game was launched, but UUU could not be opened (was the administrator prompt declined?).",
+        "btn_restore_now": "⏹ Game running… (click if you already closed it)",
+        "confirm_restore_title": "Has the game closed?",
+        "confirm_restore_msg": "The launcher still detects the game as running. If you have already closed it, you can move the mods back now.",
+        "btn_restore_yes": "Move mods back",
+        "close_playing_title": "Close the launcher?",
+        "close_playing_msg": "The game is still running. If you close the launcher now, the mods stay in the game folder until you open the launcher again.",
+        "btn_close_anyway": "Close anyway",
+        "busy": "Wait until the current operation finishes.",
+        "btn_open_log": "📄 Open log",
+        "reset_running": "Resetting app data…",
     },
     "es": {
         "title": "Lanzador de mods en UE4",
@@ -291,8 +363,8 @@ LANG = {
         "cfg_exe": "Ruta del ejecutable (.exe):",
         "cfg_paks": "Ruta de la carpeta 'Paks':",
         "cfg_uuu": "Usar Universal UE4 Unlocker (UUU)",
-        "cfg_uuu_dll": "Archivo .dll del UUU (UniversalUE4Unlocker.dll):",
-        "err_uuu_dll": "Para usar el UUU, selecciona su archivo .dll con el botón Buscar.",
+        "cfg_uuu_dll": "Programa del UUU (su .exe o .dll):",
+        "err_uuu_dll": "Para usar el UUU, selecciona su programa (UuuClient.exe) o su .dll con el botón Buscar.",
         "btn_browse": "Buscar",
         "btn_save": "Guardar",
         "btn_delete": "🗑 Eliminar",
@@ -308,17 +380,17 @@ LANG = {
         "err_exe_missing": "La ruta del .exe configurada ya no existe. Revisa sus ajustes.",
         "err_paks_missing": "La carpeta 'Paks' configurada ya no existe. Revisa sus ajustes.",
         "err_launch_generic": "No se pudo iniciar el juego.\n\n{error}",
-        "err_partial_move": "El juego se cerró, pero algunos mods no se pudieron mover automáticamente:\n{files}\n\nRevísalos manualmente en la carpeta Mods del perfil o en la carpeta ~mods del juego.",
+        "err_partial_move": "Algunos archivos de mods no se pudieron mover:\n{files}\n\nSi queda alguno en la carpeta del juego, el launcher lo volverá a intentar la próxima vez que lo abras.",
         "recovered_title": "Mods recuperados",
         "recovered_msg": "El lanzador se cerró inesperadamente durante una sesión anterior.\nSe encontraron {count} mod(s) en la carpeta del juego y se movieron de vuelta al perfil.",
-        "recovery_failed_msg": "No se pudieron recuperar todos los mods de una sesión anterior (perfil '{profile}'). Revisa la carpeta ~mods del juego manualmente.",
+        "recovery_failed_msg": "Quedan mods de una sesión anterior (perfil '{profile}') en la carpeta del juego:\n{files}\n\n¿Sigue abierto el juego? Ciérralo y reinicia el launcher para volver a intentarlo.",
         "confirm_delete_title": "Eliminar perfil",
         "confirm_delete_msg": "¿Eliminar el perfil '{name}' y todos sus mods locales? Esta acción no se puede deshacer.",
         "invalid_profile_name": "Ese nombre no es válido para una carpeta. Usa otro nombre de perfil.",
         "btn_open_folder": "📂 Abrir",
         "btn_add_mods": "➕ Añadir mods",
         "btn_refresh_mods": "🔄 Recargar mods",
-        "mods_selection_hint": "Marca los mods que quieras activar al jugar.",
+        "mods_selection_hint": "Los mods marcados se cargan en el juego al iniciarlo.",
         "err_no_profile": "Crea un perfil primero con el botón '➕ Nuevo'.",
         "err_open_folder": "No se pudo abrir la carpeta.",
         "err_copy_mods": "No se pudieron copiar estos archivos:\n{files}",
@@ -376,33 +448,66 @@ LANG = {
         "reset_failed": "No se pudieron restaurar los datos de la app.\n\n{error}",
         "reset_done": "Datos de la app restaurados. {count} perfil(es) conservaron sus mods.",
         "btn_help": "❓ Ayuda",
+        "btn_rename": "✏ Renombrar",
+        "rename_ok": "Renombrar",
+        "profile_renamed": "Perfil renombrado a '{name}'.",
+        "err_rename": "No se pudo renombrar el perfil. Cierra cualquier ventana o programa que use su carpeta y vuelve a intentarlo.\n{error}",
+        "err_delete_profile": "No se pudo eliminar el perfil del todo. Cierra cualquier ventana o programa que use su carpeta y vuelve a intentarlo.\n{error}",
+        "err_save_mods": "No se pudo guardar la selección de mods: {error}",
+        "err_save_profile": "No se pudo guardar el perfil: {error}",
+        "mods_count": "{active} de {total} activos · {size}",
+        "no_mods_hint": "Este perfil todavía no tiene mods. Usa '➕ Añadir mods' para añadir archivos .pak o un .zip que los contenga.",
+        "no_mods_match": "Ningún mod coincide con el filtro.",
+        "filter_placeholder": "Filtrar mods…",
+        "btn_all": "Activar todos",
+        "btn_none": "Desactivar todos",
+        "confirm_delete_mod_title": "Eliminar mod",
+        "confirm_delete_mod_msg": "¿Eliminar '{name}' de este perfil? Esta acción no se puede deshacer.",
+        "mod_deleted": "'{name}' eliminado.",
+        "err_delete_mod": "No se pudo eliminar '{name}': {error}",
+        "mods_added": "{count} mod(s) añadidos.",
+        "mods_added_none": "No hay ningún archivo .pak en lo que has seleccionado.",
+        "mods_file_type": "Mods (.pak, .zip)",
+        "paks_detected": "Carpeta 'Paks' detectada automáticamente:\n{path}",
+        "err_pending_state": "Quedan mods de una sesión anterior en la carpeta del juego y no se pudieron recuperar. Cierra el juego si sigue abierto y vuelve a intentarlo.",
+        "uuu_not_found": "El juego se inició, pero el UUU no se abrió: no hay ningún programa del UUU junto al .dll seleccionado. Selecciona UuuClient.exe en su lugar.",
+        "uuu_not_started": "El juego se inició, pero no se pudo abrir el UUU (¿se rechazó el permiso de administrador?).",
+        "btn_restore_now": "⏹ Juego en ejecución… (pulsa si ya lo cerraste)",
+        "confirm_restore_title": "¿Se ha cerrado el juego?",
+        "confirm_restore_msg": "El launcher todavía detecta el juego abierto. Si ya lo has cerrado, puedes devolver los mods ahora.",
+        "btn_restore_yes": "Devolver mods",
+        "close_playing_title": "¿Cerrar el launcher?",
+        "close_playing_msg": "El juego sigue en ejecución. Si cierras el launcher ahora, los mods se quedan en la carpeta del juego hasta que vuelvas a abrirlo.",
+        "btn_close_anyway": "Cerrar igualmente",
+        "busy": "Espera a que termine la operación en curso.",
+        "btn_open_log": "📄 Abrir registro",
+        "reset_running": "Restaurando los datos de la app…",
     }
 }
 
+
 class ConfigManager:
     def __init__(self):
-        # Default configuration settings
         self.data = {"language": "en", "last_profile": ""}
         self.load()
 
     def load(self):
-        # Load configuration if the file exists
-        if os.path.exists(MAIN_CONFIG_FILE):
-            try:
-                with open(MAIN_CONFIG_FILE, 'r', encoding='utf-8') as f:
-                    self.data.update(json.load(f))
-            except (OSError, json.JSONDecodeError):
-                pass  # fall back to defaults rather than crash on a corrupt file
+        self.data.update(read_json(MAIN_CONFIG_FILE))
+        if self.data.get("language") not in LANG:
+            self.data["language"] = "en"
 
     def save(self):
-        # Save current configuration to the JSON file
-        with open(MAIN_CONFIG_FILE, 'w', encoding='utf-8') as f:
-            json.dump(self.data, f, indent=4)
+        try:
+            write_json(MAIN_CONFIG_FILE, self.data)
+            return True
+        except OSError as e:
+            log.error("Could not save settings: %s", e)
+            return False
 
     def get_text(self, key, **kwargs):
         # Return text based on the currently selected language, optionally
         # filling in {placeholders} (e.g. get_text("recovered_msg", count=3))
-        text = LANG.get(self.data["language"], LANG["en"]).get(key, key)
+        text = LANG[self.data["language"]].get(key) or LANG["en"].get(key, key)
         if kwargs:
             try:
                 return text.format(**kwargs)

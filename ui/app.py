@@ -12,7 +12,7 @@ from PIL import Image
 
 import updater
 import config
-from config import ConfigManager, LOGO_PNG, ICON_ICO, APP_VERSION, HELP_URL
+from config import ConfigManager, LOGO_PNG, ICON_ICO, APP_VERSION, HELP_URL, log
 from core import ModLogic
 from ui.banner import NotificationBar
 from ui.home_view import HomeView
@@ -30,13 +30,13 @@ class ModLauncher(ctk.CTk):
         self.cfg = ConfigManager()
 
         self._update_queue = queue.Queue()  # hilo de actualizaciones -> hilo principal
-        self._migration_queue = queue.Queue()  # hilo de migración -> hilo principal
-        self.migrating = False              # True mientras se migran los perfiles
+        self._task_queue = queue.Queue()    # hilo de migración/reinicio -> hilo principal
+        self.busy = False                   # True mientras se juega, migra o restaura
+        self.playing = False                # True mientras el juego está abierto
         self._current_view = "home"
 
         self.title(self.cfg.get_text("title"))
-        self.geometry("920x800")
-        self.resizable(False, False)
+        self._set_initial_size()
         self._set_window_icon(self)
         self.protocol("WM_DELETE_WINDOW", self._on_close)
 
@@ -71,6 +71,33 @@ class ModLauncher(ctk.CTk):
                 window.iconbitmap(ICON_ICO)
             except Exception:
                 pass
+
+    def _set_initial_size(self):
+        """920x800, o lo que quepa: en portátiles o con la pantalla al 150%
+        el botón de jugar quedaba fuera de la pantalla."""
+        scale = ctk.ScalingTracker.get_window_scaling(self)
+        max_w = int(self.winfo_screenwidth() / scale) - 20
+        max_h = int(self.winfo_screenheight() / scale) - 90
+        w, h = min(920, max_w), min(800, max_h)
+        self.geometry(f"{w}x{h}")
+        self.minsize(min(900, w), min(600, h))
+
+    def report_callback_exception(self, exc, val, tb):
+        """Errores inesperados de la interfaz: al registro y a la vista (el
+        .exe no tiene consola, antes se perdían en silencio)."""
+        log.error("Unexpected UI error", exc_info=(exc, val, tb))
+        try:
+            self.notify("error", f"{exc.__name__}: {val}", title=self.cfg.get_text("err_title"))
+        except Exception:
+            pass
+
+    def set_busy(self, busy):
+        """Bloquea todo lo que no debe tocarse mientras se juega, migra o
+        restaura (los mods pueden estar a medio mover)."""
+        self.busy = busy
+        self.btn_settings.configure(state="disabled" if self.playing else "normal")
+        self.home.refresh_busy()
+        self.settings_view.refresh_busy()
 
     def _build_top_bar(self):
         self.top_frame = ctk.CTkFrame(self, fg_color="transparent")
@@ -127,11 +154,20 @@ class ModLauncher(ctk.CTk):
     def notify(self, kind, text, title="", actions=None, sticky=False, key=None):
         self.banner.push(kind, text, title=title, actions=actions, sticky=sticky, key=key)
 
-    def confirm(self, text, on_yes, title="", yes_label=None, no_label=None):
+    def confirm(self, text, on_yes, title="", yes_label=None, no_label=None, key=None, while_busy=False):
         t = self.cfg.get_text
+
+        def accepted():
+            # La pregunta pudo quedarse abierta y empezar otra cosa entretanto.
+            if self.busy and not while_busy:
+                self.notify("info", t("busy"))
+            else:
+                on_yes()
+
         self.banner.push(
             "question", text, title=title,
-            actions=[(yes_label or t("btn_yes"), on_yes), (no_label or t("btn_no"), None)],
+            actions=[(yes_label or t("btn_yes"), accepted), (no_label or t("btn_cancel"), None)],
+            key=key,
         )
 
     # ==================================================================
@@ -147,44 +183,49 @@ class ModLauncher(ctk.CTk):
             self.notify("info", t("recovered_msg", count=len(recovery["recovered"])),
                         title=t("recovered_title"), sticky=True)
             self.home.load_mods_list()
-        elif recovery["failed"]:
-            self.notify("warning", t("recovery_failed_msg", profile=recovery.get("profile", "")),
+        if recovery["failed"]:
+            names = "\n".join(f"- {name}" for name, _ in recovery["failed"][:8])
+            self.notify("warning", t("recovery_failed_msg", profile=recovery["profile"], files=names),
                         title=t("recovered_title"))
 
     def _check_location(self):
         if config.LOCATION_PROBLEM:
             self.notify("warning", self.cfg.get_text("loc_missing", path=config.LOCATION_PROBLEM),
-                        title=self.cfg.get_text("loc_title"), sticky=True)
+                        title=self.cfg.get_text("loc_title"), sticky=True, key="location")
 
     # ==================================================================
     # Migrar los perfiles a otra ubicación
     # ==================================================================
 
+    def _run_task(self, work, on_done):
+        """Ejecuta work() en otro hilo y on_done(resultado) en el principal."""
+        def worker():
+            try:
+                result = work()
+            except Exception as e:  # nunca dejar la app esperando para siempre
+                log.exception("Background task failed")
+                result = {"success": False, "error": "unexpected", "detail": str(e), "profiles": []}
+            self._task_queue.put(result)
+
+        def poll():
+            try:
+                result = self._task_queue.get_nowait()
+            except queue.Empty:
+                self.after(200, poll)
+                return
+            self.set_busy(False)
+            on_done(result)
+
+        self.set_busy(True)
+        threading.Thread(target=worker, daemon=True).start()
+        self.after(200, poll)
+
     def migrate_profiles(self, new_root):
-        if self.migrating:
+        if self.busy:
             return
         self.home.persist()  # no perder lo escrito en los campos del perfil
-        self.migrating = True
         self.notify("info", self.cfg.get_text("loc_busy"), sticky=True, key="migration")
-        threading.Thread(target=self._migration_worker, args=(new_root,), daemon=True).start()
-        self.after(300, self._poll_migration)
-
-    def _migration_worker(self, new_root):
-        try:
-            result = ModLogic.migrate_profiles(new_root)
-        except Exception as e:  # nunca dejar la app esperando para siempre
-            result = {"success": False, "error": "unexpected", "detail": str(e),
-                      "root": new_root, "profiles": 0}
-        self._migration_queue.put(result)
-
-    def _poll_migration(self):
-        try:
-            result = self._migration_queue.get_nowait()
-        except queue.Empty:
-            self.after(300, self._poll_migration)
-            return
-        self.migrating = False
-        self._on_migration_done(result)
+        self._run_task(lambda: ModLogic.migrate_profiles(new_root), self._on_migration_done)
 
     def _on_migration_done(self, result):
         t = self.cfg.get_text
@@ -197,7 +238,7 @@ class ModLauncher(ctk.CTk):
                 "nested": t("loc_err_nested"),
                 "pending_state": t("loc_err_pending"),
                 "not_writable": t("loc_err_writable", detail=result.get("detail", "")),
-                "target_not_empty": t("loc_err_notempty", path=os.path.join(result["root"], "Profiles")),
+                "target_not_empty": t("loc_err_notempty", path=os.path.join(result.get("root", ""), "Profiles")),
                 "copy_failed": t("loc_err_copy", detail=result.get("detail", "")),
                 "verify_failed": t("loc_err_verify"),
                 "pointer_failed": t("loc_err_pointer"),
@@ -252,23 +293,21 @@ class ModLauncher(ctk.CTk):
     # ==================================================================
 
     def reset_app_data(self):
-        self.home.persist()  # por si había cambios en curso, antes de borrarlo todo
-        self.notify("info", self.cfg.get_text("reset_section_title"), sticky=True, key="reset")
-        threading.Thread(target=self._reset_worker, daemon=True).start()
-
-    def _reset_worker(self):
-        try:
-            result = ModLogic.reset_appdata_keep_mods()
-        except Exception as e:
-            result = {"success": False, "error": str(e), "profiles": []}
-        self.after(0, lambda: self._on_reset_done(result))
+        if self.busy:
+            return
+        self.notify("info", self.cfg.get_text("reset_running"), sticky=True, key="reset")
+        self._run_task(ModLogic.reset_appdata_keep_mods, self._on_reset_done)
 
     def _on_reset_done(self, result):
         self.banner.resolve("reset")
         if not result["success"]:
+            t = self.cfg.get_text
+            error = result.get("detail") or result.get("error") or ""
+            if error == "pending_state":
+                error = t("err_pending_state")
             self.notify(
                 "error",
-                self.cfg.get_text("reset_failed", error=result.get("error", "")),
+                t("reset_failed", error=error),
                 title=self.cfg.get_text("err_title"),
             )
             return
@@ -306,6 +345,19 @@ class ModLauncher(ctk.CTk):
         self.settings_view.apply_language()
 
     def _on_close(self):
+        t = self.cfg.get_text
+        if self.playing:
+            self.deiconify()
+            self.confirm(t("close_playing_msg"), on_yes=self._close_now,
+                         title=t("close_playing_title"), yes_label=t("btn_close_anyway"),
+                         key="game", while_busy=True)
+            return
+        if self.busy:
+            self.notify("info", t("busy"))
+            return
+        self._close_now()
+
+    def _close_now(self):
         # No perder cambios en curso al cerrar la ventana.
         self.home.persist()
         self.destroy()

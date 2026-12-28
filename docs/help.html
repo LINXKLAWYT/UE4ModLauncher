@@ -278,7 +278,7 @@ footer{padding:36px 0;color:var(--muted);font-size:13.5px}
     <section id="uuu">
       <div lang="es">
         <h2>Universal UE4 Unlocker (UUU)</h2>
-        <p class="sub">Si el perfil necesita UUU, el launcher te pide el archivo <code>UniversalUE4Unlocker.dll</code>. El launcher no lo incluye ni lo descarga automáticamente.</p>
+        <p class="sub">Si activas el UUU en un perfil, el launcher abre su programa (<code>UuuClient.exe</code>) junto con el juego. El launcher no lo incluye ni lo descarga automáticamente.</p>
         <div class="card">
           <h3>¿De dónde se descarga?</h3>
           <p>Descarga el Universal UE4 Unlocker desde su página oficial de FRAMED:</p>
@@ -289,15 +289,15 @@ footer{padding:36px 0;color:var(--muted);font-size:13.5px}
         <ol>
           <li>Descarga el ZIP desde la página oficial de FRAMED y extráelo en una carpeta.</li>
           <li>En el perfil del launcher, activa la opción de <b>Universal UE4 Unlocker (UUU)</b>.</li>
-          <li>Pulsa <b>Buscar</b> y selecciona <code>UniversalUE4Unlocker.dll</code> dentro de la carpeta que has extraído.</li>
-          <li>Guarda el perfil y continúa con el lanzamiento del juego.</li>
+          <li>Pulsa <b>Buscar</b> y selecciona <code>UuuClient.exe</code> dentro de la carpeta que has extraído. Si seleccionas el <code>.dll</code>, el launcher busca el programa que está a su lado.</li>
+          <li>Inicia el juego desde el launcher. Se abrirá también el UUU (Windows puede pedirte permiso de administrador): elige el proceso del juego e inyecta el DLL desde su ventana.</li>
         </ol>
-        <div class="note"><p><b>No redistribuyas el DLL ni el resto de binarios del UUU dentro de este proyecto.</b> El launcher solo guarda la ruta al archivo que tú has descargado.</p></div>
+        <div class="note"><p><b>No redistribuyas el DLL ni el resto de binarios del UUU dentro de este proyecto.</b> El launcher solo guarda la ruta y abre el programa que tú has descargado; la inyección la hace el propio UUU.</p></div>
       </div>
 
       <div lang="en">
         <h2>Universal UE4 Unlocker (UUU)</h2>
-        <p class="sub">If a profile needs UUU, the launcher asks for the <code>UniversalUE4Unlocker.dll</code> file. The launcher does not include it or download it automatically.</p>
+        <p class="sub">If you enable UUU in a profile, the launcher opens its program (<code>UuuClient.exe</code>) together with the game. The launcher does not include it or download it automatically.</p>
         <div class="card">
           <h3>Where do I download it?</h3>
           <p>Download the Universal UE4 Unlocker from its official FRAMED page:</p>
@@ -308,10 +308,10 @@ footer{padding:36px 0;color:var(--muted);font-size:13.5px}
         <ol>
           <li>Download the ZIP from the official FRAMED page and extract it to a folder.</li>
           <li>In the launcher's profile, enable the <b>Universal UE4 Unlocker (UUU)</b> option.</li>
-          <li>Click <b>Browse</b> and select <code>UniversalUE4Unlocker.dll</code> from the extracted folder.</li>
-          <li>Save the profile and continue launching the game.</li>
+          <li>Click <b>Browse</b> and select <code>UuuClient.exe</code> from the extracted folder. If you select the <code>.dll</code>, the launcher looks for the program next to it.</li>
+          <li>Launch the game from the launcher. UUU opens too (Windows may ask for administrator permission): pick the game's process and inject the DLL from its window.</li>
         </ol>
-        <div class="note"><p><b>Do not redistribute the UUU DLL or its other binaries inside this project.</b> The launcher only stores the path to the file you downloaded.</p></div>
+        <div class="note"><p><b>Do not redistribute the UUU DLL or its other binaries inside this project.</b> The launcher only stores the path and opens the program you downloaded; UUU itself does the injection.</p></div>
       </div>
     </section>
 

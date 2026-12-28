@@ -49,6 +49,15 @@ class NotificationBar(ctk.CTkFrame):
         self._msg = ctk.CTkLabel(
             self._text_col, text="", anchor="w", justify="left",
             text_color="white", wraplength=620)
+        self._buttons.bind("<Configure>", self._fit_text)
+        self.bind("<Configure>", self._fit_text)
+
+    def _fit_text(self, _event=None):
+        """Ajusta el salto de línea al ancho que dejan los botones."""
+        scale = ctk.ScalingTracker.get_window_scaling(self)
+        free = int((self.winfo_width() - self._buttons.winfo_width()) / scale) - 60
+        if free > 150 and free != self._msg.cget("wraplength"):
+            self._msg.configure(wraplength=free)
 
     # ------------------------------------------------------------------
 
@@ -64,6 +73,20 @@ class NotificationBar(ctk.CTkFrame):
         item = {"kind": kind, "text": text, "title": title,
                 "actions": actions or [], "sticky": sticky, "key": key}
         cur = self._current
+        # El mismo aviso repetido (p. ej. pulsar dos veces) no se acumula.
+        if any(i["text"] == text and i["kind"] == kind for i in self._queue):
+            return
+        if cur is not None and cur["text"] == text and cur["kind"] == kind:
+            self._show(item)
+            return
+        if kind == "question" and cur is not None:
+            # Una pregunta responde a algo que el usuario acaba de pulsar:
+            # se muestra ya. El aviso que había vuelve después, salvo que
+            # fuera otra pregunta (queda anulada) o uno pasajero.
+            if cur["kind"] != "question" and (cur["sticky"] or cur["actions"] or cur["kind"] not in AUTO_DISMISS_MS):
+                self._queue.insert(0, cur)
+            self._show(item)
+            return
         replaceable = (cur is not None and cur["kind"] in AUTO_DISMISS_MS
                        and not cur["sticky"] and not cur["actions"])
         if cur is None or replaceable:

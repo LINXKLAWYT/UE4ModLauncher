@@ -1,0 +1,47 @@
+# Pasa los tests en cada push. Al subir un tag (V1.7, V1.7.1...) compila además el
+# .exe y crea una release en BORRADOR con él; publicarla es decisión tuya, desde GitHub.
+name: Build
+
+on:
+  push:
+    branches: [main]
+    tags: ["V*", "v*"]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r requirements.txt pyinstaller
+      - name: Tests
+        run: python -m unittest discover -s tests -v
+      - name: Check that the tag matches APP_VERSION
+        if: github.ref_type == 'tag'
+        run: |
+          version=$(python -c "import config; print(config.APP_VERSION)")
+          if [ "${GITHUB_REF_NAME:1}" != "$version" ]; then
+            echo "::error::Tag $GITHUB_REF_NAME, but APP_VERSION in config.py is $version"
+            exit 1
+          fi
+      - name: Build the .exe
+        run: pyinstaller --noconfirm --clean --onefile --windowed --icon=icon.ico --add-data "logo.png;." --add-data "icon.ico;." --name "UE4ModLauncher" main.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: UE4ModLauncher
+          path: dist/UE4ModLauncher.exe
+      - name: Draft release
+        if: github.ref_type == 'tag'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$GITHUB_REF_NAME" dist/UE4ModLauncher.exe --draft --title "UE4 Mod Launcher $GITHUB_REF_NAME" --notes-file .github/release-notes.md

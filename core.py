@@ -1,157 +1,243 @@
+"""
+Profile, mod and game-launch logic. No UI code here, and nothing in this file
+may lose a mod: every move is copy -> replace -> delete, what is deployed is
+written down BEFORE it is touched, and only files the launcher deployed are
+ever taken out of the game folder.
+"""
+import ctypes
+import errno
 import os
-import sys
-import json
-import time
+import re
 import shutil
-import tempfile
 import subprocess
+import sys
 import threading
+import time
+import zipfile
 from datetime import datetime
 
 import config
-from config import APP_NAME, BASE_DIR
+from config import APP_NAME, BASE_DIR, log, read_json, write_json
 
 try:
     import psutil
     HAS_PSUTIL = True
 except ImportError:
-    # Optional dependency. Without it, everything still works exactly like
-    # before (wait only on the process we launched) - we just lose the
-    # extra check that catches launcher-stub .exe files spawning the real
-    # game and exiting early. `pip install psutil` to enable it.
+    # Optional dependency. Without it we can only wait for the exact process
+    # we started, so launcher-stub .exe files that spawn the real game and
+    # exit early are not detected. `pip install psutil` to enable it.
     HAS_PSUTIL = False
+
+PROFILE_CONFIG = "profile_config.json"
+EMPTY_PROFILE = {"exe_path": "", "paks_path": ""}
+
+# Files that belong to a .pak and must travel with it (IoStore containers,
+# used by UE 4.26+/UE5 games, and signature files).
+SIDECAR_EXTS = (".utoc", ".ucas", ".sig")
+MOD_EXTS = (".pak",) + SIDECAR_EXTS
+BACKUP_SUFFIX = ".launcher_backup"
+
+INVALID_NAME_CHARS = re.compile(r'[\\/:*?"<>|\x00-\x1f]')
+RESERVED_NAMES = {"CON", "PRN", "AUX", "NUL"} | {
+    f"{dev}{n}" for dev in ("COM", "LPT") for n in range(1, 10)}
+
+# A launched .exe that exits this soon is probably a stub (or Steam
+# relaunching the game): give the real game some time to show up.
+QUICK_EXIT_SECONDS = 30
+STUB_GRACE_SECONDS = 20
+POLL_SECONDS = 2
 
 
 class ModLogic:
 
-    # ---------------- basic filesystem helpers ----------------
+    # ---------------- profiles ----------------
 
     @staticmethod
     def ensure_directories():
-        if not os.path.exists(config.PROFILES_DIR):
-            os.makedirs(config.PROFILES_DIR, exist_ok=True)
+        os.makedirs(config.PROFILES_DIR, exist_ok=True)
 
     @staticmethod
     def get_profiles():
-        if not os.path.exists(config.PROFILES_DIR):
+        try:
+            return sorted(
+                (d for d in os.listdir(config.PROFILES_DIR)
+                 if os.path.isdir(os.path.join(config.PROFILES_DIR, d))),
+                key=str.lower)
+        except OSError:
             return []
-        return sorted(
-            d for d in os.listdir(config.PROFILES_DIR)
-            if os.path.isdir(os.path.join(config.PROFILES_DIR, d))
-        )
 
     @staticmethod
     def get_profile_paths(profile_name):
         prof_dir = os.path.join(config.PROFILES_DIR, profile_name)
         return {
             "prof_dir": prof_dir,
-            "cfg_file": os.path.join(prof_dir, "profile_config.json"),
+            "cfg_file": os.path.join(prof_dir, PROFILE_CONFIG),
             "mods_dir": os.path.join(prof_dir, "Mods"),
         }
 
     @staticmethod
+    def clean_profile_name(raw):
+        """A name that is valid as a Windows folder, or None."""
+        name = INVALID_NAME_CHARS.sub('', raw).strip().rstrip('. ')
+        if not name or name == "---" or name.split('.')[0].strip().upper() in RESERVED_NAMES:
+            return None
+        return name[:80].rstrip('. ')
+
+    @staticmethod
+    def load_profile_config(profile_name):
+        return read_json(ModLogic.get_profile_paths(profile_name)["cfg_file"])
+
+    @staticmethod
+    def update_profile_config(profile_name, **values):
+        """Merge `values` into the profile's config. Raises OSError."""
+        cfg_file = ModLogic.get_profile_paths(profile_name)["cfg_file"]
+        data = read_json(cfg_file)
+        updated = {**data, **values}
+        if updated != data or not os.path.exists(cfg_file):
+            write_json(cfg_file, updated)
+
+    @staticmethod
+    def create_profile(name):
+        """Raises FileExistsError if it exists, OSError on any other problem."""
+        paths = ModLogic.get_profile_paths(name)
+        os.makedirs(paths["prof_dir"])
+        os.makedirs(paths["mods_dir"])
+        write_json(paths["cfg_file"], EMPTY_PROFILE)
+
+    @staticmethod
+    def rename_profile(old, new):
+        """Raises FileExistsError if `new` is taken, OSError on other problems."""
+        src = ModLogic.get_profile_paths(old)["prof_dir"]
+        dst = ModLogic.get_profile_paths(new)["prof_dir"]
+        # Changing only upper/lower case is the same folder on Windows.
+        if os.path.normcase(src) != os.path.normcase(dst) and os.path.exists(dst):
+            raise FileExistsError(dst)
+        os.rename(src, dst)
+
+    @staticmethod
     def delete_profile(profile_name):
-        prof_dir = os.path.join(config.PROFILES_DIR, profile_name)
+        """Raises OSError if something could not be deleted."""
+        prof_dir = ModLogic.get_profile_paths(profile_name)["prof_dir"]
         if os.path.exists(prof_dir):
-            shutil.rmtree(prof_dir, ignore_errors=True)
+            shutil.rmtree(prof_dir)
 
     @staticmethod
     def reset_appdata_keep_mods():
         """
-        "Factory reset" of the AppData folder: wipes BASE_DIR (Profiles/,
-        launcher_settings.json, launcher_state.json) and recreates it from
-        scratch, but keeps every profile's mods. Only the Mods/ folder of
-        each profile is preserved - not profile_config.json, not the
-        settings file, not the crash-recovery state - so paths, language
-        and the UUU toggle all go back to their defaults, but nobody's
-        collected .pak files are thrown away.
+        "Factory reset": deletes the settings and every profile's
+        configuration and recreates them from scratch, keeping only each
+        profile's Mods/ folder.
 
-        Returns {"success": bool, "profiles": [names restored], "error": str|None}
+        The mods are never moved or copied: everything AROUND them is
+        deleted. (It used to back them up to a temp folder, wipe everything
+        and restore, so any error in between destroyed the only copy.)
+
+        Returns {"success": bool, "profiles": [names kept], "error": str|None}
         """
         result = {"success": False, "profiles": [], "error": None}
-        tmp_dir = None
-
+        if os.path.exists(config.STATE_FILE):
+            # Mods still in a game folder: the state file is the only record
+            # of where they are.
+            result["error"] = "pending_state"
+            return result
         try:
-            # 1. Back up every profile's Mods/ folder (only the folder
-            #    itself - not profile_config.json) to a temp location.
-            tmp_dir = tempfile.mkdtemp(prefix="UE4ModLauncher_backup_")
-            profiles = ModLogic.get_profiles()
-            for name in profiles:
-                mods_dir = ModLogic.get_profile_paths(name)["mods_dir"]
-                if os.path.isdir(mods_dir):
-                    shutil.copytree(mods_dir, os.path.join(tmp_dir, name))
-
-            # 2. Wipe the whole AppData folder for this app. If the profiles
-            #    were migrated to another location, that UE4ModLauncher
-            #    folder is wiped too (its mods are already in the backup),
-            #    and the location itself is kept.
-            custom_root = config.DATA_DIR
-            keep_pointer = config.read_location_pointer()
-            if os.path.exists(BASE_DIR):
-                shutil.rmtree(BASE_DIR)
-            if (os.path.normcase(os.path.abspath(custom_root)) != os.path.normcase(BASE_DIR)
-                    and os.path.basename(custom_root.rstrip("\\/")).lower() == APP_NAME.lower()
-                    and os.path.isdir(custom_root)):
-                shutil.rmtree(custom_root)
-
-            # 3. Recreate it from scratch.
-            os.makedirs(BASE_DIR, exist_ok=True)
-            if keep_pointer:
-                config.write_location_pointer(keep_pointer)
-            os.makedirs(config.PROFILES_DIR, exist_ok=True)
-
-            # 4. Recreate each profile with a fresh/empty config, and
-            #    restore its mods from the backup.
-            for name in profiles:
-                prof_dir = os.path.join(config.PROFILES_DIR, name)
-                mods_dir = os.path.join(prof_dir, "Mods")
-                os.makedirs(mods_dir, exist_ok=True)
-                with open(os.path.join(prof_dir, "profile_config.json"), 'w', encoding='utf-8') as f:
-                    json.dump({"exe_path": "", "paks_path": ""}, f, indent=4)
-
-                backup_mods_dir = os.path.join(tmp_dir, name)
-                if os.path.isdir(backup_mods_dir):
-                    for fname in os.listdir(backup_mods_dir):
-                        if fname.endswith('.pak'):
-                            shutil.move(os.path.join(backup_mods_dir, fname), os.path.join(mods_dir, fname))
-
+            for name in ModLogic.get_profiles():
+                paths = ModLogic.get_profile_paths(name)
+                for entry in os.scandir(paths["prof_dir"]):
+                    if entry.name.lower() == "mods":
+                        continue
+                    if entry.is_dir(follow_symlinks=False):
+                        shutil.rmtree(entry.path)
+                    else:
+                        os.remove(entry.path)
+                os.makedirs(paths["mods_dir"], exist_ok=True)
+                write_json(paths["cfg_file"], EMPTY_PROFILE)
                 result["profiles"].append(name)
-
+            if os.path.exists(config.MAIN_CONFIG_FILE):
+                os.remove(config.MAIN_CONFIG_FILE)
+            ModLogic.ensure_directories()
             result["success"] = True
+            log.info("App data reset, %d profile(s) kept", len(result["profiles"]))
         except OSError as e:
+            log.exception("Reset failed")
             result["error"] = str(e)
-        finally:
-            if tmp_dir and os.path.exists(tmp_dir):
-                shutil.rmtree(tmp_dir, ignore_errors=True)
-
         return result
 
     @staticmethod
+    def open_path(path):
+        """Open a file or folder with the system's default program."""
+        try:
+            if sys.platform == "win32":
+                os.startfile(path)
+            else:
+                subprocess.Popen(["open" if sys.platform == "darwin" else "xdg-open", path])
+            return True
+        except OSError as e:
+            log.error("Could not open %s: %s", path, e)
+            return False
+
+    @staticmethod
     def open_profile_folder(profile_name):
-        """Opens the profile's local Mods folder (inside AppData) in the
-        system file explorer, so the user can drag mods in/out by hand if
-        they want to, without having to know where AppData is."""
         mods_dir = ModLogic.get_profile_paths(profile_name)["mods_dir"]
         try:
             os.makedirs(mods_dir, exist_ok=True)
-            if sys.platform == "win32":
-                os.startfile(mods_dir)
-            elif sys.platform == "darwin":
-                subprocess.Popen(["open", mods_dir])
-            else:
-                subprocess.Popen(["xdg-open", mods_dir])
-            return True
         except OSError:
             return False
+        return ModLogic.open_path(mods_dir)
+
+    # ---------------- a profile's mods ----------------
+
+    @staticmethod
+    def _listdir(folder):
+        try:
+            return os.listdir(folder)
+        except OSError:
+            return []
+
+    @staticmethod
+    def _companions(pak_name, folder_files):
+        """The .pak and the files in `folder_files` that belong to it."""
+        stem = os.path.splitext(pak_name)[0].lower()
+        extra = [f for f in folder_files
+                 if os.path.splitext(f)[0].lower() == stem
+                 and os.path.splitext(f)[1].lower() in SIDECAR_EXTS]
+        return [pak_name] + sorted(extra)
+
+    @staticmethod
+    def list_mods(profile_name):
+        """[(name.pak, total size in bytes)], sorted by name."""
+        mods_dir = ModLogic.get_profile_paths(profile_name)["mods_dir"]
+        files = ModLogic._listdir(mods_dir)
+        mods = []
+        for name in sorted((f for f in files if f.lower().endswith('.pak')), key=str.lower):
+            size = 0
+            for f in ModLogic._companions(name, files):
+                try:
+                    size += os.path.getsize(os.path.join(mods_dir, f))
+                except OSError:
+                    pass
+            mods.append((name, size))
+        return mods
+
+    @staticmethod
+    def delete_mod(profile_name, pak_name):
+        """Deletes a mod and its companion files. Raises OSError."""
+        mods_dir = ModLogic.get_profile_paths(profile_name)["mods_dir"]
+        for f in ModLogic._companions(pak_name, ModLogic._listdir(mods_dir)):
+            os.remove(os.path.join(mods_dir, f))
+
+    @staticmethod
+    def get_disabled_mods(profile_name):
+        saved = ModLogic.load_profile_config(profile_name).get("disabled_mods")
+        return {n for n in saved if isinstance(n, str)} if isinstance(saved, list) else set()
 
     @staticmethod
     def add_mods_to_profile(profile_name, file_paths):
         """
-        Copies the given .pak files into the profile's local Mods folder
-        (leaving the originals where they were - e.g. a Downloads folder -
-        untouched). This is what the app's "Add mods" button uses, so mods
-        never have to be moved into AppData by hand.
-        Returns (added: list[str], failed: list[tuple[str, str]]).
+        Copies mods into the profile, leaving the originals untouched.
+        Accepts .pak files (their .utoc/.ucas/.sig companions come along)
+        and .zip files containing them.
+        Returns (added .pak names, failed [(name, error)]).
         """
         mods_dir = ModLogic.get_profile_paths(profile_name)["mods_dir"]
         added, failed = [], []
@@ -161,22 +247,87 @@ class ModLogic:
             return added, [(mods_dir, str(e))]
 
         for src in file_paths:
-            if not src.lower().endswith('.pak'):
-                continue
-            name = os.path.basename(src)
-            dst = os.path.join(mods_dir, name)
-            try:
-                if os.path.exists(dst) and os.path.samefile(src, dst):
-                    continue  # already there
-            except OSError:
-                pass  # samefile can fail harmlessly if dst doesn't exist yet
-            try:
-                shutil.copy2(src, dst)
-                added.append(name)
-            except OSError as e:
-                failed.append((name, str(e)))
-
+            ext = os.path.splitext(src)[1].lower()
+            if ext == '.zip':
+                ModLogic._add_from_zip(src, mods_dir, added, failed)
+            elif ext in MOD_EXTS:
+                folder, name = os.path.split(os.path.abspath(src))
+                group = ModLogic._companions(name, ModLogic._listdir(folder)) if ext == '.pak' else [name]
+                try:
+                    if os.path.normcase(folder) != os.path.normcase(os.path.abspath(mods_dir)):
+                        for f in group:
+                            ModLogic._copy_atomic(os.path.join(folder, f), os.path.join(mods_dir, f))
+                    if ext == '.pak':
+                        added.append(name)
+                except OSError as e:
+                    failed.append((name, str(e)))
         return added, failed
+
+    @staticmethod
+    def _add_from_zip(zip_path, mods_dir, added, failed):
+        zip_name = os.path.basename(zip_path)
+        try:
+            with zipfile.ZipFile(zip_path) as z:
+                for info in z.infolist():
+                    # Only the file name is used, never the path inside the
+                    # zip, so an archive can't write outside the Mods folder.
+                    name = INVALID_NAME_CHARS.sub('', re.split(r'[\\/]', info.filename)[-1])
+                    if info.is_dir() or os.path.splitext(name)[1].lower() not in MOD_EXTS:
+                        continue
+                    dst = os.path.join(mods_dir, name)
+                    tmp = dst + ".part"
+                    try:
+                        with z.open(info) as fin, open(tmp, 'wb') as fout:
+                            shutil.copyfileobj(fin, fout, 1024 * 1024)
+                        os.replace(tmp, dst)
+                        if name.lower().endswith('.pak'):
+                            added.append(name)
+                    except Exception as e:   # bad CRC, password, disk full...
+                        ModLogic._remove_quietly(tmp)
+                        failed.append((name, str(e)))
+        except (OSError, zipfile.BadZipFile, NotImplementedError) as e:
+            failed.append((zip_name, str(e)))
+
+    # ---------------- game paths ----------------
+
+    @staticmethod
+    def detect_paks_folder(exe_path):
+        """Finds <Project>/Content/Paks from the game's .exe, or None."""
+        exe_dir = os.path.dirname(os.path.abspath(exe_path))
+        project = ModLogic._project_from_exe(exe_path)
+        candidates = [project] if project else []
+        candidates.append(exe_dir)
+        candidates += [os.path.join(exe_dir, d) for d in sorted(ModLogic._listdir(exe_dir))
+                       if d.lower() != "engine"]
+        for base in candidates:
+            paks = os.path.join(base, "Content", "Paks")
+            if os.path.isdir(paks):
+                return os.path.normpath(paks)
+        return None
+
+    @staticmethod
+    def normalize_paks(path):
+        """Accept the ~mods folder itself, or a folder above Content/Paks."""
+        if not path:
+            return path
+        path = os.path.normpath(path)
+        if os.path.basename(path).lower() == "~mods":
+            return os.path.dirname(path)
+        if os.path.basename(path).lower() != "paks":
+            for sub in (("Content", "Paks"), ("Paks",)):
+                candidate = os.path.join(path, *sub)
+                if os.path.isdir(candidate):
+                    return candidate
+        return path
+
+    @staticmethod
+    def _project_from_exe(exe_path):
+        """<Project> for <Project>/Binaries/<Platform>/Game.exe, else None."""
+        platform_dir = os.path.dirname(os.path.abspath(exe_path))
+        binaries = os.path.dirname(platform_dir)
+        if os.path.basename(binaries).lower() == "binaries":
+            return os.path.dirname(binaries)
+        return None
 
     # ---------------- data location (migrate profiles) ----------------
 
@@ -249,8 +400,9 @@ class ModLogic:
 
         def cleanup():
             # Remove only what this attempt created.
-            if not profiles_existed:
-                shutil.rmtree(new_profiles, ignore_errors=True)
+            shutil.rmtree(new_profiles, ignore_errors=True)
+            if profiles_existed:   # it was there, but empty
+                os.makedirs(new_profiles, exist_ok=True)
             if not root_existed:
                 try:
                     os.rmdir(new_root)
@@ -293,6 +445,8 @@ class ModLogic:
             result["error"] = "pointer_failed"
             return result
         config.apply_data_dir(new_root)
+        config.LOCATION_PROBLEM = None
+        log.info("Profiles migrated: %s -> %s", old_root, new_root)
 
         # 4) delete the old copy
         shutil.rmtree(old_profiles, ignore_errors=True)
@@ -308,332 +462,368 @@ class ModLogic:
         result["success"] = True
         return result
 
-    # ---------------- mod moving (hardened) ----------------
+    # ---------------- moving files safely ----------------
 
     @staticmethod
-    def move_mods(source, destination):
-        """
-        Move every .pak file from `source` into `destination`.
-
-        Unlike the original version, this never raises: a missing source
-        folder is treated as "nothing to move" instead of crashing, and a
-        single file that can't be moved (e.g. still locked by the game, or
-        a permissions issue) is recorded and skipped instead of aborting
-        the rest of the batch.
-
-        Returns (moved: list[str], failed: list[tuple[str, str]]).
-        """
-        moved, failed = [], []
-
-        if not os.path.exists(source):
-            return moved, failed
-
+    def _remove_quietly(path):
         try:
-            os.makedirs(destination, exist_ok=True)
-        except OSError as e:
-            failed.append((destination, str(e)))
-            return moved, failed
-
-        for file in os.listdir(source):
-            if not file.endswith('.pak'):
-                continue
-            src_path = os.path.join(source, file)
-            dst_path = os.path.join(destination, file)
-            try:
-                if os.path.exists(dst_path):
-                    os.remove(dst_path)  # clear a stale duplicate blocking the move
-                shutil.move(src_path, dst_path)
-                moved.append(file)
-            except OSError as e:
-                failed.append((file, str(e)))
-
-        return moved, failed
-
-    @staticmethod
-    def _move_selected_mods(source, destination, selected_files):
-        """Move only explicitly selected .pak files, leaving other mods stored."""
-        moved, failed = [], []
-        try:
-            os.makedirs(destination, exist_ok=True)
-        except OSError as e:
-            return moved, [(destination, str(e))]
-        for filename in selected_files:
-            if not isinstance(filename, str) or not filename.lower().endswith('.pak'):
-                continue
-            src_path = os.path.join(source, filename)
-            dst_path = os.path.join(destination, filename)
-            if not os.path.isfile(src_path):
-                continue
-            try:
-                if os.path.exists(dst_path):
-                    os.remove(dst_path)
-                shutil.move(src_path, dst_path)
-                moved.append(filename)
-            except OSError as e:
-                failed.append((filename, str(e)))
-        return moved, failed
-
-    @staticmethod
-    def _move_selected_mods_with_retry(source, destination, selected_files, attempts=3, delay=1.5):
-        moved_total, failed_total = [], []
-        remaining = list(selected_files)
-        for attempt in range(attempts):
-            moved, failed = ModLogic._move_selected_mods(source, destination, remaining)
-            moved_total.extend(moved)
-            failed_total = failed
-            if not failed or attempt == attempts - 1:
-                break
-            remaining = [name for name, _ in failed]
-            time.sleep(delay)
-        return moved_total, failed_total
-
-    @staticmethod
-    def _move_mods_with_retry(source, destination, attempts=3, delay=1.5):
-        """
-        Same as move_mods, but retries files that failed to move. This
-        matters most right after the game closes: on Windows a file can
-        stay briefly locked (antivirus scan, delayed handle release) even
-        though the process has already exited.
-        """
-        total_moved, last_failed = [], []
-        for _ in range(attempts):
-            moved, failed = ModLogic.move_mods(source, destination)
-            total_moved.extend(moved)
-            last_failed = failed
-            if not failed:
-                break
-            time.sleep(delay)
-        return total_moved, last_failed
-
-    @staticmethod
-    def _move_specific_files(source, destination, filenames):
-        """Move only the named files (used by crash recovery, so we never
-        sweep up unrelated .pak files someone may have dropped into the
-        game's mods folder by hand)."""
-        moved, failed = [], []
-        if not filenames:
-            return moved, failed
-        try:
-            os.makedirs(destination, exist_ok=True)
-        except OSError as e:
-            return moved, [(destination, str(e))]
-
-        for file in filenames:
-            src_path = os.path.join(source, file)
-            if not os.path.exists(src_path):
-                continue  # already not there - nothing to recover
-            dst_path = os.path.join(destination, file)
-            try:
-                if os.path.exists(dst_path):
-                    os.remove(dst_path)
-                shutil.move(src_path, dst_path)
-                moved.append(file)
-            except OSError as e:
-                failed.append((file, str(e)))
-        return moved, failed
-
-    # ---------------- crash-recovery state file ----------------
-
-    @staticmethod
-    def _write_state(profile_name, mods_dir, game_mods_folder, files):
-        try:
-            with open(config.STATE_FILE, 'w', encoding='utf-8') as f:
-                json.dump({
-                    "profile": profile_name,
-                    "mods_dir": mods_dir,
-                    "game_mods_folder": game_mods_folder,
-                    "files": files,
-                    "timestamp": datetime.now().isoformat(),
-                }, f, indent=4)
-        except OSError:
-            pass  # best effort - recovery just won't be possible next time
-
-    @staticmethod
-    def _clear_state():
-        try:
-            if os.path.exists(config.STATE_FILE):
-                os.remove(config.STATE_FILE)
+            os.remove(path)
         except OSError:
             pass
 
     @staticmethod
-    def recover_pending_state():
-        """
-        Call this once on launcher startup. If a previous session was
-        interrupted (crash, force-quit, power loss, task-killed) while its
-        mods were still deployed inside the game's ~mods folder, this moves
-        them back into the right profile automatically instead of leaving
-        them stranded (or silently "lost" from the launcher's point of
-        view).
+    def _copy_atomic(src, dst):
+        """Copy so that `dst` is either the complete file or not there."""
+        tmp = dst + ".part"
+        try:
+            shutil.copy2(src, tmp)
+            os.replace(tmp, dst)
+        except OSError:
+            ModLogic._remove_quietly(tmp)
+            raise
 
-        Returns None if there was nothing to recover, otherwise a dict:
-        {"profile": str, "recovered": [...], "failed": [...]}
+    @staticmethod
+    def _move_atomic(src, dst):
+        """Move without ever leaving half a file, even between drives."""
+        try:
+            os.replace(src, dst)   # same drive: instant
+            return
+        except OSError as e:
+            # Anything but "it's another drive" (e.g. file in use) is a real
+            # error; copying gigabytes around would not fix it.
+            if e.errno != errno.EXDEV and getattr(e, "winerror", None) != 17:
+                raise
+        ModLogic._copy_atomic(src, dst)
+        try:
+            os.remove(src)
+        except OSError:
+            # Source locked: undo, so there is still a single copy and a
+            # retry starts from the same place.
+            ModLogic._remove_quietly(dst)
+            raise
+
+    @staticmethod
+    def _retry(items, action, attempts, delay):
+        """
+        Run action(item) on every item, retrying the failed ones. On Windows
+        a file can stay locked for a moment (antivirus, delayed handle
+        release) after the game has already exited.
+        Returns (done, failed [(item, error)]).
+        """
+        done, failed, pending = [], [], list(items)
+        for attempt in range(attempts):
+            failed = []
+            for item in pending:
+                try:
+                    action(item)
+                    done.append(item)
+                except OSError as e:
+                    failed.append((item, str(e)))
+            if not failed or attempt == attempts - 1:
+                break
+            pending = [item for item, _ in failed]
+            time.sleep(delay)
+        return done, failed
+
+    # ---------------- deploy / restore ----------------
+
+    @staticmethod
+    def _deploy(profile_name, mods_dir, game_mods, files):
+        """
+        Moves `files` into the game folder. If the game already has a file
+        with the same name (put there by hand), it is set aside and put back
+        afterwards instead of being overwritten.
+        Raises OSError if nothing could be prepared.
+        """
+        os.makedirs(game_mods, exist_ok=True)
+        clashes = [f for f in files if os.path.exists(os.path.join(game_mods, f))]
+        # Written before touching anything: if we die at any point from here
+        # on, the next start knows exactly what to undo.
+        write_json(config.STATE_FILE, {
+            "profile": profile_name,
+            "mods_dir": mods_dir,
+            "game_mods_folder": game_mods,
+            "files": files,
+            "clashes": clashes,
+            "timestamp": datetime.now().isoformat(),
+        })
+
+        def deploy_one(name):
+            dst = os.path.join(game_mods, name)
+            backup = dst + BACKUP_SUFFIX
+            if name in clashes and not os.path.exists(backup):
+                os.rename(dst, backup)
+            ModLogic._move_atomic(os.path.join(mods_dir, name), dst)
+
+        return ModLogic._retry(files, deploy_one, attempts=3, delay=1.0)
+
+    @staticmethod
+    def _restore(state, attempts=4, delay=1.5):
+        """
+        Undo a deployment described by `state`, from whatever point it was
+        left at. Files the launcher did not deploy are never touched. The
+        state file is only removed once nothing is left in the game folder.
+        Returns (moved_back, failed [(name, error)]).
+        """
+        mods_dir, game_mods = state.get("mods_dir"), state.get("game_mods_folder")
+        files = [f for f in state.get("files") or []
+                 if isinstance(f, str) and f and os.path.basename(f) == f]
+        clashes = set(state.get("clashes") or [])
+        if not mods_dir or not game_mods or not files:
+            ModLogic._remove_quietly(config.STATE_FILE)
+            return [], []
+        moved = []
+
+        def restore_one(name):
+            stored = os.path.join(mods_dir, name)
+            deployed = os.path.join(game_mods, name)
+            backup = deployed + BACKUP_SUFFIX
+            if os.path.exists(deployed) and (name not in clashes or os.path.exists(backup)):
+                # (a clash without a backup means `deployed` is still the
+                # user's own file: leave it alone)
+                if os.path.exists(stored):
+                    os.remove(deployed)   # both copies complete: keep one
+                else:
+                    os.makedirs(mods_dir, exist_ok=True)
+                    ModLogic._move_atomic(deployed, stored)
+                moved.append(name)
+            if name in clashes and os.path.exists(backup) and not os.path.exists(deployed):
+                os.rename(backup, deployed)
+            ModLogic._remove_quietly(deployed + ".part")
+
+        if not os.path.isdir(game_mods):
+            # Drive unplugged, or game uninstalled/moved. Keep the record only
+            # if some mod is really missing and its drive is not there.
+            drive = os.path.splitdrive(os.path.abspath(game_mods))[0] + os.sep
+            lost = [f for f in files if not os.path.exists(os.path.join(mods_dir, f))]
+            if lost and not os.path.isdir(drive):
+                return [], [(f, game_mods) for f in lost]
+            ModLogic._remove_quietly(config.STATE_FILE)
+            return [], [(f, game_mods) for f in lost]
+
+        _, failed = ModLogic._retry(files, restore_one, attempts, delay)
+        if failed:
+            log.error("Not restored: %s", failed)
+        else:
+            ModLogic._remove_quietly(config.STATE_FILE)
+        return moved, failed
+
+    @staticmethod
+    def recover_pending_state(attempts=1):
+        """
+        If a previous session was interrupted (crash, power loss, force-quit)
+        with mods still in the game folder, move them back. Whatever can't be
+        moved (e.g. the game is still running) stays recorded for next time.
+
+        Returns None if there was nothing to do, otherwise
+        {"profile": str, "recovered": [...], "failed": [(name, error)]}
         """
         if not os.path.exists(config.STATE_FILE):
             return None
+        state = read_json(config.STATE_FILE)
+        # The data folder may have moved, or the profile been renamed by hand.
+        profile = state.get("profile")
+        if isinstance(profile, str) and profile and not os.path.isdir(state.get("mods_dir") or ""):
+            paths = ModLogic.get_profile_paths(profile)
+            state["mods_dir"] = paths["mods_dir"]
+        moved, failed = ModLogic._restore(state, attempts=attempts)
+        log.info("Recovery: %d recovered, %d failed", len(moved), len(failed))
+        return {"profile": profile or "", "recovered": moved, "failed": failed}
 
+    # ---------------- starting programs ----------------
+
+    @staticmethod
+    def _start_program(path):
+        """
+        Start an .exe from its own folder. Returns the Popen, or None if it
+        needed administrator rights and Windows started it through UAC.
+        """
+        folder = os.path.dirname(os.path.abspath(path))
+        if sys.platform == "win32":
+            # The packaged .exe adds its temp folder to the DLL search path
+            # and child processes inherit it: the game must not load our DLLs.
+            ctypes.windll.kernel32.SetDllDirectoryW(None)
         try:
-            with open(config.STATE_FILE, 'r', encoding='utf-8') as f:
-                state = json.load(f)
-        except (OSError, json.JSONDecodeError):
-            ModLogic._clear_state()
+            return subprocess.Popen([path], cwd=folder)
+        except OSError as e:
+            if getattr(e, "winerror", None) != 740:   # ERROR_ELEVATION_REQUIRED
+                raise
+            os.startfile(path, cwd=folder)
             return None
 
-        game_mods_folder = state.get("game_mods_folder")
-        mods_dir = state.get("mods_dir")
-        files = state.get("files", [])
-
-        result = {"profile": state.get("profile"), "recovered": [], "failed": []}
-
-        if game_mods_folder and mods_dir and files and os.path.exists(game_mods_folder):
-            moved, failed = ModLogic._move_specific_files(game_mods_folder, mods_dir, files)
-            result["recovered"] = moved
-            result["failed"] = failed
-
-        ModLogic._clear_state()
-        return result
+    @staticmethod
+    def find_uuu_program(path):
+        """
+        The UUU program to open for the path chosen by the user: the .exe
+        itself, or the one next to the .dll. None if there isn't one.
+        """
+        if not path or not os.path.isfile(path):
+            return None
+        if path.lower().endswith(".exe"):
+            return path
+        folder = os.path.dirname(os.path.abspath(path))
+        exes = [f for f in ModLogic._listdir(folder) if f.lower().endswith(".exe")]
+        for wanted in ("uuuclient.exe", "uuu", "unlocker", "inject"):
+            for f in exes:
+                if wanted in f.lower():
+                    return os.path.join(folder, f)
+        return os.path.join(folder, exes[0]) if len(exes) == 1 else None
 
     # ---------------- waiting for the game to actually close ----------------
 
     @staticmethod
-    def _guess_install_root(exe_path, levels_up=3):
-        root = os.path.dirname(os.path.abspath(exe_path))
-        for _ in range(levels_up):
-            parent = os.path.dirname(root)
-            if not parent or parent == root:
-                break
-            root = parent
-        return root
+    def _game_roots(exe_path, paks_path):
+        """
+        Folders whose processes count as "the game". Deliberately narrow:
+        guessing "three folders up" could reach the whole Steam folder, and
+        then the launcher waited forever because Steam never closes.
+        """
+        norm = lambda p: os.path.normcase(os.path.abspath(p))
+        roots = set()
+        project = ModLogic._project_from_exe(exe_path)
+        if project:
+            roots.add(norm(project))
+        paks = norm(paks_path)
+        content = os.path.dirname(paks)
+        if os.path.basename(paks) == "paks" and os.path.basename(content) == "content":
+            roots.add(os.path.dirname(content))
+        exe_dir = norm(os.path.dirname(os.path.abspath(exe_path)))
+        if ModLogic._is_inside(paks, exe_dir):
+            roots.add(exe_dir)     # Game.exe in the game's top folder
+        # Never a whole drive.
+        return [r for r in roots if len(os.path.splitdrive(r)[1].strip("\\/")) > 0]
 
     @staticmethod
-    def _wait_for_process(exe_path, popen_proc, poll_interval=2):
-        """
-        subprocess only tells us when the process *we* started exits. Many
-        UE4 games ship a thin launcher/anti-cheat stub .exe that spawns the
-        real shipping executable and then exits itself within seconds - if
-        we trust that exit, mods get moved back while the game is still
-        running (or hasn't even finished loading them). If psutil is
-        installed, we additionally wait until no process belonging to the
-        same game install folder is still running.
-        """
-        popen_proc.wait()
+    def _game_is_running(exe_path, roots, ignore_dir=None):
+        exe_path = os.path.normcase(os.path.abspath(exe_path))
+        own = {os.getpid(), os.getppid()}
+        for p in psutil.process_iter(['pid', 'exe']):
+            exe = p.info.get('exe')
+            if not exe or p.info['pid'] in own:
+                continue
+            exe = os.path.normcase(exe)
+            if os.path.basename(exe).startswith("crashreportclient"):
+                continue           # can stay open long after a crash
+            if exe == exe_path:
+                return True
+            if ignore_dir and ModLogic._is_inside(exe, ignore_dir):
+                continue           # UUU unpacked inside the game folder
+            if any(ModLogic._is_inside(exe, r) for r in roots):
+                return True
+        return False
 
+    @staticmethod
+    def _wait_for_game(proc, exe_path, paks_path, stop, ignore_dir=None):
+        """
+        Returns once the game has closed, or when `stop` is set (the user
+        says it has). Popen only tells us about the process we started, but
+        many games ship a small .exe that starts the real one and exits, so
+        we also wait until nothing from the game's folder is running.
+        """
+        started = time.monotonic()
+        while proc is not None and proc.poll() is None:
+            if stop.wait(0.5):
+                return
         if not HAS_PSUTIL:
             return
 
-        try:
-            time.sleep(poll_interval)
-
-            install_root = os.path.normcase(ModLogic._guess_install_root(exe_path))
-            if len(install_root.rstrip(os.sep)) <= 3:
-                return  # too shallow a path (e.g. a drive root) - unsafe to match on
-
-            def matches(p):
-                exe = p.info.get('exe') or ''
-                return bool(exe) and os.path.normcase(exe).startswith(install_root)
-
-            while True:
-                still_running = False
-                for p in psutil.process_iter(['name', 'exe']):
-                    try:
-                        if matches(p):
-                            still_running = True
-                            break
-                    except (psutil.NoSuchProcess, psutil.AccessDenied):
-                        continue
-                if not still_running:
-                    break
-                time.sleep(poll_interval)
-        except Exception:
-            # This is a best-effort safety net - never let it break launching.
-            return
-
+        roots = ModLogic._game_roots(exe_path, paks_path)
+        quick = proc is None or time.monotonic() - started < QUICK_EXIT_SECONDS
+        deadline = time.monotonic() + (STUB_GRACE_SECONDS if quick else 0)
+        seen, clear = False, 0
+        while not stop.is_set():
+            try:
+                running = ModLogic._game_is_running(exe_path, roots, ignore_dir)
+            except psutil.Error:
+                running = False
+            if running:
+                seen, clear = True, 0
+            else:
+                clear += 1
+                # Two clear checks in a row, to survive a restart of the game.
+                if clear >= 2 and (seen or time.monotonic() >= deadline):
+                    return
+            stop.wait(POLL_SECONDS)
 
     # ---------------- main entry point ----------------
 
     @staticmethod
-    def launch_game(profile_name):
+    def launch_game(profile_name, stop=None):
         """
-        Deploys the profile's mods, runs the game, and moves the mods back.
-        Wrapped in try/finally so the "move back" step ALWAYS runs, even if
-        the game fails to launch or something raises while waiting for it -
-        the original version skipped this step entirely on any error,
-        which is how mods ended up permanently stuck in the game folder.
+        Deploys the profile's mods, runs the game, waits for it to close and
+        moves the mods back. The last step ALWAYS runs. Never raises.
 
-        Returns a dict:
-        {
-          "success": bool, "error": str | None,
-          "moved_in": [...], "moved_out": [...],
-          "failed_in": [(file, err)...], "failed_out": [(file, err)...],
-        }
+        `stop` is an optional threading.Event: setting it ends the wait.
+
+        Returns {"success": bool, "error": str|None, "warning": str|None,
+                 "failed_in": [(file, error)], "failed_out": [(file, error)]}
         """
-        result = {
-            "success": False, "error": None,
-            "moved_in": [], "moved_out": [],
-            "failed_in": [], "failed_out": [],
-        }
-
-        paths = ModLogic.get_profile_paths(profile_name)
-        cfg_file, mods_dir = paths["cfg_file"], paths["mods_dir"]
-
-        if not os.path.exists(cfg_file):
-            result["error"] = "missing_config"
-            return result
-
+        result = {"success": False, "error": None, "warning": None,
+                  "failed_in": [], "failed_out": []}
         try:
-            with open(cfg_file, 'r', encoding='utf-8') as f:
-                cfg = json.load(f)
-        except (OSError, json.JSONDecodeError) as e:
-            result["error"] = f"bad_config: {e}"
-            return result
+            ModLogic._launch(profile_name, stop or threading.Event(), result)
+        except Exception as e:
+            log.exception("Launch failed")
+            result["success"] = False
+            result["error"] = f"launch_failed: {e}"
+        return result
 
+    @staticmethod
+    def _launch(profile_name, stop, result):
+        paths = ModLogic.get_profile_paths(profile_name)
+        mods_dir = paths["mods_dir"]
+        cfg = ModLogic.load_profile_config(profile_name)
         exe_path = cfg.get("exe_path")
-        paks_path = cfg.get("paks_path")
+        paks_path = ModLogic.normalize_paks(cfg.get("paks_path"))
 
         if not exe_path or not paks_path:
             result["error"] = "missing_paths"
-            return result
-        if not os.path.exists(exe_path):
+            return
+        if not os.path.isfile(exe_path):
             result["error"] = "exe_not_found"
-            return result
-        if not os.path.exists(paks_path):
+            return
+        if not os.path.isdir(paks_path):
             result["error"] = "paks_not_found"
-            return result
+            return
 
-        game_mods_folder = os.path.join(paks_path, "~mods")
+        # Deploying on top of an unfinished session would overwrite the
+        # record of which mods are still out there.
+        ModLogic.recover_pending_state(attempts=2)
+        if os.path.exists(config.STATE_FILE):
+            result["error"] = "pending_state"
+            return
 
-        # Deploy every mod EXCEPT the ones the user switched off in the
-        # launcher. Storing the disabled ones (instead of the enabled ones)
-        # means mods added later are active by default and never get
-        # silently left out.
-        disabled = cfg.get("disabled_mods")
-        disabled = set(disabled) if isinstance(disabled, list) else set()
+        # Every mod except the ones switched off. Storing the disabled ones
+        # means mods added later are active by default.
+        disabled = ModLogic.get_disabled_mods(profile_name)
+        folder_files = ModLogic._listdir(mods_dir)
+        files = []
+        for name, _ in ModLogic.list_mods(profile_name):
+            if name not in disabled:
+                files += ModLogic._companions(name, folder_files)
+
+        uuu_dir = None
+        log.info("Launching '%s' with %d mod file(s)", profile_name, len(files))
         try:
-            all_paks = [f for f in os.listdir(mods_dir) if f.lower().endswith('.pak')] if os.path.isdir(mods_dir) else []
-        except OSError:
-            all_paks = []
-        selected_mods = sorted(f for f in all_paks if f not in disabled)
-        moved_in, failed_in = ModLogic._move_selected_mods_with_retry(
-            mods_dir, game_mods_folder, selected_mods, attempts=2, delay=1.0
-        )
-        result["moved_in"], result["failed_in"] = moved_in, failed_in
+            if files:
+                _, result["failed_in"] = ModLogic._deploy(
+                    profile_name, mods_dir, os.path.join(paks_path, "~mods"), files)
+            proc = ModLogic._start_program(exe_path)
 
-        if moved_in:
-            # Record what we deployed and where, so a crash mid-session can
-            # be recovered from on the next launcher startup.
-            ModLogic._write_state(profile_name, mods_dir, game_mods_folder, moved_in)
+            if cfg.get("use_uuu"):
+                uuu = ModLogic.find_uuu_program(cfg.get("uuu_dll_path"))
+                if uuu:
+                    uuu_dir = os.path.dirname(os.path.abspath(uuu))
+                    try:
+                        ModLogic._start_program(uuu)
+                    except OSError as e:   # e.g. UAC prompt declined
+                        log.error("UUU not started: %s", e)
+                        result["warning"] = "uuu_not_started"
+                else:
+                    result["warning"] = "uuu_not_found"
 
-        try:
-            proc = subprocess.Popen([exe_path])
-            ModLogic._wait_for_process(exe_path, proc)
+            ModLogic._wait_for_game(proc, exe_path, paks_path, stop, ignore_dir=uuu_dir)
             result["success"] = True
-        except Exception as e:
-            result["error"] = f"launch_failed: {e}"
         finally:
-            # 3. ALWAYS move mods back, whether the game closed normally,
-            # failed to launch, or something above raised an exception.
-            moved_out, failed_out = ModLogic._move_mods_with_retry(game_mods_folder, mods_dir, attempts=4, delay=1.5)
-            result["moved_out"], result["failed_out"] = moved_out, failed_out
-            ModLogic._clear_state()
-
-        return result
+            if os.path.exists(config.STATE_FILE):
+                _, result["failed_out"] = ModLogic._restore(read_json(config.STATE_FILE))

@@ -16,20 +16,25 @@ the path to its `Paks` folder, and its own collection of mods.
 profile's `.pak` files to the game's `~mods` folder, launches the executable,
 waits for the game to close, and moves the mods back to the profile folder—
 all without manual intervention.
+- **Your own files are safe**: Only the mods the launcher deployed are taken
+out of `~mods`. If the game already had a file with the same name, it is set
+aside and put back afterwards.
 - **Crash recovery**: If the launcher closes unexpectedly (crash, power
 outage, forced close) while mods were deployed, it automatically recovers
 them the next time it opens, rather than leaving them stranded in the
 game folder.
-- **In-app mod management**: Includes a button to add `.pak` files directly
-(they are copied to the profile without altering the original) and another
-to open the profile's mod folder in File Explorer.
+- **In-app mod management**: Add `.pak` files or `.zip` archives containing them
+(the originals are not altered), switch mods on or off, filter and delete them,
+or open the profile's mod folder. `.utoc`, `.ucas` and `.sig` files travel with
+their `.pak`.
+- **Paks detection**: Pick the game's `.exe` and its `Paks` folder is filled in.
 - **Multilingual support**: Interface available in Spanish and English,
 switchable via Settings.
 - **AppData storage**: Profiles and settings are saved in
 `%LOCALAPPDATA%\UE4ModLauncher`; it does not depend on the `.exe`
 location or require administrator privileges.
 
-## Optional Universal UE4 Unlocker (UUU) injection
+## Optional Universal UE4 Unlocker (UUU)
 
 The launcher allows for the optional use of **Universal UE4 Unlocker (UUU)**
 via the settings for each profile. You can enable or disable the use of UUU
@@ -49,8 +54,13 @@ https://framedsc.com/GeneralGuides/universal_ue4_consoleunlocker.htm
 
 The FRAMED page currently lists **Universal UE4 Unlocker v3.0.21** and states
 that the UUU v3 binaries are distributed only from that site. After downloading
-the UUU ZIP from there, extract it to a folder and select
-`UniversalUE4Unlocker.dll` in this launcher with **Browse**.
+the UUU ZIP from there, extract it to a folder and select `UuuClient.exe` in
+this launcher with **Browse** (if you select the `.dll`, the launcher looks for
+the program next to it).
+
+When you launch a game with UUU enabled, the launcher opens UUU as well. You
+then pick the game's process and inject from UUU's own window: the launcher
+does not inject anything itself.
 
 Do not download or redistribute the UUU binaries from unofficial mirrors.
 
@@ -111,6 +121,13 @@ pyinstaller --noconfirm --clean --onefile --windowed --icon=icon.ico --add-data 
 
 The resulting executable is located at `dist\UE4ModLauncher.exe`.
 
+GitHub Actions does the same on its own (`.github/workflows/build.yml`): it runs
+the tests on every push, and pushing a tag such as `V1.7` creates a **draft**
+release with the `.exe` attached, ready to review and publish. The release text
+comes from `.github/release-notes.md`.
+
+Tests: `python -m unittest discover -s tests`
+
 ## Project Structure
 
 - `main.py` — entry point
@@ -158,19 +175,24 @@ por cada juego.
   del perfil a la carpeta `~mods` del juego, lanza el ejecutable, espera a que
   el juego se cierre y devuelve los mods a la carpeta del perfil — todo sin
   intervención manual.
+- **Tus archivos están a salvo**: de `~mods` solo se retiran los mods que puso el
+  launcher. Si el juego ya tenía un archivo con el mismo nombre, se aparta y se
+  devuelve a su sitio después.
 - **Recuperación ante cierres inesperados**: si el launcher se cierra de
   golpe (crash, corte de luz, cierre forzado) mientras un juego tenía mods
   desplegados, la próxima vez que se abra los recupera automáticamente en
   vez de dejarlos perdidos dentro de la carpeta del juego.
-- **Gestión de mods sin salir de la app**: botón para añadir archivos `.pak`
-  directamente (se copian al perfil, sin tocar el original) y otro para abrir
-  la carpeta de mods del perfil en el explorador de archivos.
+- **Gestión de mods sin salir de la app**: añade archivos `.pak` o `.zip` que los
+  contengan (sin tocar los originales), actívalos o desactívalos, fíltralos,
+  elimínalos o abre la carpeta del perfil. Los `.utoc`, `.ucas` y `.sig` van
+  siempre con su `.pak`.
+- **Detección de Paks**: eliges el `.exe` del juego y su carpeta `Paks` se rellena sola.
 - **Multilenguaje**: interfaz en español e inglés, cambiable desde Ajustes.
 - **Datos en AppData**: los perfiles y ajustes se guardan en
   `%LOCALAPPDATA%\UE4ModLauncher`, no dependen de dónde se ejecute el `.exe`
   ni de permisos de administrador.
   
-## Inyección opcional de Universal UE4 Unlocker (UUU)
+## Universal UE4 Unlocker (UUU) opcional
 
 El launcher permite usar **Universal UE4 Unlocker (UUU)** de forma opcional
 desde los ajustes de cada perfil. Puedes activar o desactivar el uso de UUU
@@ -179,6 +201,12 @@ en todos los juegos.
 
 La opción se guarda junto con el perfil del juego, de modo que cada perfil
 puede tener su propia configuración.
+
+Descárgalo de la [página oficial](https://framedsc.com/GeneralGuides/universal_ue4_consoleunlocker.htm),
+extráelo y selecciona `UuuClient.exe` con **Buscar** (si eliges el `.dll`, el
+launcher busca el programa que está a su lado). Al iniciar el juego se abre
+también el UUU; desde su ventana eliges el proceso del juego e inyectas. El
+launcher no inyecta nada por su cuenta.
 
 ## Ubicación de los datos (migrar perfiles)
 
@@ -236,6 +264,13 @@ pyinstaller --noconfirm --clean --onefile --windowed --icon=icon.ico --add-data 
 ```
 
 El ejecutable resultante queda en `dist\UE4ModLauncher.exe`.
+
+GitHub Actions hace lo mismo por su cuenta (`.github/workflows/build.yml`): pasa
+los tests en cada push y, al subir un tag como `V1.7`, crea una release en
+**borrador** con el `.exe` adjunto, lista para revisar y publicar. El texto de
+la release sale de `.github/release-notes.md`.
+
+Tests: `python -m unittest discover -s tests`
 
 ## Estructura del proyecto
 

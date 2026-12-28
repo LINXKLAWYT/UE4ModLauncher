@@ -5,7 +5,8 @@ import customtkinter as ctk
 from tkinter import filedialog
 
 import config
-from config import APP_VERSION
+from config import APP_VERSION, LOG_FILE
+from core import ModLogic
 
 LANGUAGES = {"English": "en", "Español": "es"}
 
@@ -35,7 +36,10 @@ class SettingsView(ctk.CTkFrame):
         self.menu_lang.pack(anchor="w", padx=20, pady=(6, 14))
 
         self.lbl_version = ctk.CTkLabel(card, text="", text_color="gray")
-        self.lbl_version.pack(anchor="w", padx=20, pady=(0, 18))
+        self.lbl_version.pack(anchor="w", padx=20, pady=(0, 6))
+        self.btn_log = ctk.CTkButton(card, text="", width=180, fg_color="gray30", hover_color="gray25",
+                                     command=lambda: ModLogic.open_path(LOG_FILE))
+        self.btn_log.pack(anchor="w", padx=20, pady=(0, 18))
 
         # --- Zona de "reinicio de la app" (mantiene los mods) ---
         danger_card = ctk.CTkFrame(left_col, width=360)
@@ -96,6 +100,7 @@ class SettingsView(ctk.CTkFrame):
         self.lbl_title.configure(text=t("app_settings_title"))
         self.lbl_lang.configure(text=t("lang"))
         self.lbl_version.configure(text=t("version_label", version=APP_VERSION))
+        self.btn_log.configure(text=t("btn_open_log"))
         current = self.cfg.data.get("language", "en")
         for name, code in LANGUAGES.items():
             if code == current:
@@ -140,7 +145,10 @@ class SettingsView(ctk.CTkFrame):
         default = self._is_default_location()
         tag = f"  {t('loc_default_tag')}" if default else ""
         self.lbl_loc_path.configure(text=f"{config.DATA_DIR}{tag}")
-        self.btn_loc_default.configure(state="disabled" if default else "normal")
+        # Con la carpeta personalizada perdida se está usando AppData, pero el
+        # botón sirve para dejar de buscarla en cada arranque.
+        usable = not self.app.busy and (not default or bool(config.LOCATION_PROBLEM))
+        self.btn_loc_default.configure(state="normal" if usable else "disabled")
         self._refresh_preview()
 
     def _chosen_root(self):
@@ -154,7 +162,7 @@ class SettingsView(ctk.CTkFrame):
         root = self._chosen_root()
         t = self.cfg.get_text
         self.lbl_loc_preview.configure(text=t("loc_preview", path=os.path.join(root, "Profiles")) if root else "")
-        self.btn_loc_migrate.configure(state="normal" if root else "disabled")
+        self.btn_loc_migrate.configure(state="normal" if root and not self.app.busy else "disabled")
 
     def _browse_location(self):
         # Selector de carpetas del sistema (el explorador de Windows).
@@ -173,7 +181,23 @@ class SettingsView(ctk.CTkFrame):
         root = config.location_root_for(parent)
         self._confirm_migration(root)
 
+    def refresh_busy(self):
+        """Bloquea o desbloquea los controles según app.busy."""
+        state = "disabled" if self.app.busy else "normal"
+        for w in (self.btn_reset, self.menu_lang, self.btn_loc_browse, self.ent_loc):
+            w.configure(state=state)
+        self.refresh_location()
+
     def _on_default_clicked(self):
+        if self._is_default_location() and config.LOCATION_PROBLEM:
+            # Ya estamos en AppData: basta con olvidar la carpeta perdida.
+            if config.write_location_pointer(None):
+                config.LOCATION_PROBLEM = None
+                self.app.banner.resolve("location")
+                self.refresh_location()
+            else:
+                self.app.notify("error", self.cfg.get_text("loc_err_pointer"))
+            return
         self._confirm_migration(config.BASE_DIR)
 
     def _confirm_migration(self, root):
