@@ -121,6 +121,8 @@ footer{padding:36px 0;color:var(--muted);font-size:13.5px}
 .shell section[id]{scroll-margin-top:84px}
 .navlink:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
 </style>
+<link rel="stylesheet" href="site.css">
+<link rel="icon" href="img/logo.webp" type="image/webp">
 </head>
 <body>
 
@@ -148,144 +150,86 @@ footer{padding:36px 0;color:var(--muted);font-size:13.5px}
 
 <!-- ============ HERO ============ -->
 <section class="hero">
-  <div class="wrap hero-grid">
-    <div>
-      <p class="kicker"><span lang="es">Gratis y de código abierto</span><span lang="en">Free and open source</span></p>
-      <h1>
-        <span lang="es">Tus mods, solo cuando juegas.</span>
-        <span lang="en">Your mods, only while you play.</span>
-      </h1>
-      <p class="lead">
-        <span lang="es">UE4 Mod Launcher coloca tus archivos <span class="mono">.pak</span> en el juego al darle a Jugar, y los retira en cuanto cierras. Un perfil por juego, sin copiar nada a mano.</span>
-        <span lang="en">UE4 Mod Launcher drops your <span class="mono">.pak</span> files into the game when you hit Play, and pulls them back out the moment you close it. One profile per game, nothing to copy by hand.</span>
-      </p>
-      <div class="cta-row">
-        <a class="btn big" href="download.html">
-          <span lang="es">Descargar para Windows</span><span lang="en">Download for Windows</span>
-        </a>
-        <a class="btn outline big" href="https://github.com/LINXKLAWYT/UE4ModLauncher" target="_blank" rel="noopener">Ver en GitHub</a>
-      </div>
-      <p class="meta"><span lang="es">Licencia MIT · sin coste · sin telemetría</span><span lang="en">MIT licensed · free · no telemetry</span></p>
+  <div class="wrap">
+    <h1><span lang="es">Tus mods, solo cuando juegas.</span><span lang="en">Your mods, only while you play.</span></h1>
+    <p class="lead"><span lang="es">UE4 Mod Launcher coloca tus archivos <span class="mono">.pak</span> al pulsar Jugar y los retira cuando cierras el juego. Con consola de comandos incluida.</span><span lang="en">UE4 Mod Launcher puts your <span class="mono">.pak</span> files in place when you hit Play and takes them out when you close the game. Command console included.</span></p>
+    <div class="cta-row">
+      <a class="btn big" href="download.html"><span lang="es">Descargar para Windows</span><span lang="en">Download for Windows</span></a>
+      <a class="btn outline big" href="https://github.com/LINXKLAWYT/UE4ModLauncher" target="_blank" rel="noopener"><span lang="es">Ver en GitHub</span><span lang="en">View on GitHub</span></a>
     </div>
-
-    <div class="term" aria-hidden="true">
-      <div class="term-bar">
-        <span class="term-dot"></span><span class="term-dot"></span><span class="term-dot"></span>
-        <span class="term-title mono">UE4ModLauncher — Skyrim</span>
-      </div>
-      <div class="term-body">
-        <div><span class="term-prompt">▸</span> <span lang="es">3 mods listos en el perfil</span><span lang="en">3 mods ready in profile</span></div>
-        <div class="dim"><span lang="es">  desplegando en ~mods</span><span lang="en">  deploying to ~mods</span> ...... <span class="ok">done</span></div>
-        <div><span lang="es">  iniciando SkyrimSE.exe</span><span lang="en">  launching SkyrimSE.exe</span></div>
-        <div class="dim"><span lang="es">  esperando a que cierres el juego</span><span lang="en">  waiting for the game to close</span></div>
-        <div><span lang="es">  restaurando mods al perfil</span><span lang="en">  restoring mods to profile</span> .. <span class="ok">done</span><span class="cursor"></span></div>
-      </div>
-    </div>
+    <p class="meta"><span lang="es">Gratis · código abierto (MIT) · sin telemetría</span><span lang="en">Free · open source (MIT) · no telemetry</span></p>
+    <div class="window"><img lang="es" src="img/home-es.webp" width="920" height="800" alt="Pantalla principal: perfil, lista de mods y ajustes del juego"><img lang="en" src="img/home-en.webp" width="920" height="800" alt="Main screen: profile, mod list and game settings"></div>
   </div>
 </section>
 
-<div class="below">
-<div class="shell">
-  <aside class="sidebar">
-    <p class="sidebar-label"><span lang="es">En esta página</span><span lang="en">On this page</span></p>
-    <nav aria-label="Secciones">
-      <ul>
-        <li><a class="navlink" href="#features"><span lang="es">Características</span><span lang="en">Features</span></a></li>
-        <li><a class="navlink" href="#how"><span lang="es">Cómo funciona</span><span lang="en">How it works</span></a></li>
-        <li><a class="navlink" href="#help"><span lang="es">¿Necesitas ayuda?</span><span lang="en">Need help?</span></a></li>
+<main>
+<!-- ============ CONSOLE ============ -->
+<section class="wide" id="console">
+  <div class="split">
+    <div>
+      <h2><span lang="es">La consola de UE4, sin programas aparte</span><span lang="en">The UE4 console, with no extra programs</span></h2>
+      <p class="lead"><span lang="es">Actívala en el perfil y el launcher la carga en el juego por ti.</span><span lang="en">Turn it on in the profile and the launcher loads it into the game for you.</span></p>
+      <ul class="ticks">
+        <li><span lang="es"><b>Dentro del juego:</b> pulsa <kbd>F10</kbd>, o la tecla que elijas, y escribe.</span><span lang="en"><b>Inside the game:</b> press <kbd>F10</kbd>, or the key you choose, and type.</span></li>
+        <li><span lang="es"><b>Desde el launcher:</b> envía comandos y consulta valores.</span><span lang="en"><b>From the launcher:</b> send commands and read values.</span></li>
+        <li><span lang="es"><b>Al iniciar:</b> guarda en cada perfil los comandos que quieres siempre.</span><span lang="en"><b>On start:</b> save the commands you always want in each profile.</span></li>
+        <li><span lang="es"><b>¿Prefieres el UUU?</b> Elige su .dll y el launcher lo inyecta.</span><span lang="en"><b>Prefer UUU?</b> Pick its .dll and the launcher injects it.</span></li>
       </ul>
-    </nav>
-  </aside>
-
-  <main>
-    <ul class="jump">
-      <li><a class="navlink" href="#features"><span lang="es">Características</span><span lang="en">Features</span></a></li>
-      <li><a class="navlink" href="#how"><span lang="es">Cómo funciona</span><span lang="en">How it works</span></a></li>
-      <li><a class="navlink" href="#help"><span lang="es">¿Necesitas ayuda?</span><span lang="en">Need help?</span></a></li>
-    </ul>
+    </div>
+    <div class="shot"><img lang="es" src="img/console-es.webp" width="920" height="800" alt="Pantalla de la consola con comandos enviados al juego" loading="lazy"><img lang="en" src="img/console-en.webp" width="920" height="800" alt="Console screen with commands sent to the game" loading="lazy"></div>
+  </div>
+</section>
 
 <!-- ============ FEATURES ============ -->
-<section id="features">
-  <div>
-    <div class="section-head">
-      <h2><span lang="es">Hecho para tener varios juegos modeados a la vez</span><span lang="en">Built for juggling more than one modded game</span></h2>
-      <p><span lang="es">Cada juego tiene sus propias reglas. El launcher las recuerda por ti.</span><span lang="en">Every game has its own rules. The launcher remembers them for you.</span></p>
-    </div>
-    <div class="features">
-      <div class="feature">
-        <h3><span lang="es">Perfiles por juego</span><span lang="en">One profile per game</span></h3>
-        <p><span lang="es">Cada perfil guarda su .exe, su carpeta Paks y su propia colección de mods. Cambiar de juego es elegir un desplegable.</span><span lang="en">Each profile keeps its own .exe, Paks folder and mod collection. Switching games is just picking a dropdown.</span></p>
-      </div>
-      <div class="feature">
-        <h3><span lang="es">Despliegue automático</span><span lang="en">Automatic deployment</span></h3>
-        <p><span lang="es">Al pulsar Jugar, los mods pasan a la carpeta del juego; al cerrarlo, vuelven a tu perfil. Sin arrastrar archivos.</span><span lang="en">Hit Play and your mods move into the game's folder; close it and they move back. No dragging files by hand.</span></p>
-      </div>
-      <div class="feature">
-        <h3><span lang="es">A prueba de cierres</span><span lang="en">Crash-safe</span></h3>
-        <p><span lang="es">Si el launcher se cierra de golpe con mods desplegados, los recupera automáticamente la próxima vez que lo abras. Los mods que ya tuvieras en el juego no se tocan.</span><span lang="en">If the launcher is killed while mods are deployed, it recovers them automatically the next time you open it. Mods you already had in the game are left alone.</span></p>
-      </div>
-      <div class="feature">
-        <h3><span lang="es">Mods sin salir de la app</span><span lang="en">Manage mods without leaving the app</span></h3>
-        <p><span lang="es">Añade archivos .pak o .zip, actívalos uno a uno o todos a la vez, fíltralos y elimínalos.</span><span lang="en">Add .pak or .zip files, switch them on one by one or all at once, filter and delete them.</span></p>
-      </div>
-      <div class="feature">
-        <h3><span lang="es">Universal UE4 Unlocker opcional</span><span lang="en">Optional Universal UE4 Unlocker</span></h3>
-        <p><span lang="es">Abre el UUU junto con el juego, solo en los perfiles donde lo actives.</span><span lang="en">Opens UUU together with the game, only in the profiles where you enable it.</span></p>
-      </div>
-      <div class="feature">
-        <h3><span lang="es">Avisos de actualización</span><span lang="en">Update checks</span></h3>
-        <p><span lang="es">Comprueba la última versión en GitHub al abrir la app y te lo dice, sin que tengas que ir a mirar tú.</span><span lang="en">Checks the latest GitHub release on launch and tells you — no need to go check yourself.</span></p>
-      </div>
-    </div>
+<section class="wide" id="features">
+  <div class="section-head">
+    <h2><span lang="es">Hecho para tener varios juegos con mods</span><span lang="en">Built for modding more than one game</span></h2>
+  </div>
+  <div class="grid">
+      <div class="tile"><h3><span lang="es">Un perfil por juego</span><span lang="en">One profile per game</span></h3><p><span lang="es">Cada uno con su .exe, su carpeta Paks, sus mods y el tiempo que has jugado.</span><span lang="en">Each with its own .exe, Paks folder, mods and time played.</span></p></div>
+      <div class="tile"><h3><span lang="es">Mods a un clic</span><span lang="en">Mods in one click</span></h3><p><span lang="es">Añade archivos .pak o .zip y activa, filtra o elimina los que quieras.</span><span lang="en">Add .pak or .zip files, then switch, filter or delete them.</span></p></div>
+      <div class="tile"><h3><span lang="es">Tus archivos, a salvo</span><span lang="en">Your files stay safe</span></h3><p><span lang="es">Solo se retiran los mods que puso el launcher. Los que ya tenías en el juego no se tocan.</span><span lang="en">Only the mods the launcher deployed are taken out. Those already in the game are left alone.</span></p></div>
+      <div class="tile"><h3><span lang="es">Recuperación automática</span><span lang="en">Automatic recovery</span></h3><p><span lang="es">Si se va la luz con el juego abierto, los mods vuelven a su perfil la próxima vez.</span><span lang="en">If the power goes out mid-game, your mods return to their profile next time.</span></p></div>
+      <div class="tile"><h3><span lang="es">Tus datos, donde quieras</span><span lang="en">Your data, where you want it</span></h3><p><span lang="es">Lleva los perfiles a otra carpeta o disco desde los ajustes.</span><span lang="en">Move your profiles to another folder or drive from the settings.</span></p></div>
+      <div class="tile"><h3><span lang="es">Avisos de actualización</span><span lang="en">Update notices</span></h3><p><span lang="es">La app te dice cuándo hay una versión nueva en GitHub.</span><span lang="en">The app tells you when there is a new version on GitHub.</span></p></div>
   </div>
 </section>
 
-<!-- ============ HOW IT WORKS ============ -->
-<section id="how">
-  <div>
-    <div class="section-head">
-      <h2><span lang="es">De cero a jugando, en cuatro pasos</span><span lang="en">Zero to playing, in four steps</span></h2>
-    </div>
-    <div class="steps">
-      <div class="step">
-        <p class="step-num mono">01</p>
-        <h3><span lang="es">Crea un perfil</span><span lang="en">Create a profile</span></h3>
-        <p><span lang="es">Dale un nombre, uno por cada juego que modeas.</span><span lang="en">Name it — one per game you mod.</span></p>
-      </div>
-      <div class="step">
-        <p class="step-num mono">02</p>
-        <h3><span lang="es">Indica las rutas</span><span lang="en">Point it at the game</span></h3>
-        <p><span lang="es">Elige el .exe del juego: la carpeta Paks se detecta sola.</span><span lang="en">Pick the game's .exe: the Paks folder is detected for you.</span></p>
-      </div>
-      <div class="step">
-        <p class="step-num mono">03</p>
-        <h3><span lang="es">Añade tus mods</span><span lang="en">Add your mods</span></h3>
-        <p><span lang="es">Desde dentro de la app, sin tocar carpetas del sistema.</span><span lang="en">From inside the app, without touching system folders.</span></p>
-      </div>
-      <div class="step">
-        <p class="step-num mono">04</p>
-        <h3><span lang="es">Pulsa Jugar</span><span lang="en">Hit Play</span></h3>
-        <p><span lang="es">El launcher hace el resto, y los retira al cerrar el juego.</span><span lang="en">The launcher does the rest, and cleans up when the game closes.</span></p>
-      </div>
-    </div>
+<!-- ============ SCREENSHOTS ============ -->
+<section class="wide" id="screenshots">
+  <div class="section-head"><h2><span lang="es">Así es la aplicación</span><span lang="en">This is the app</span></h2></div>
+  <div class="tabs" role="tablist" aria-label="Capturas / Screenshots">
+    <button type="button" role="tab" id="t-home" aria-controls="s-home" aria-selected="true"><span lang="es">Inicio</span><span lang="en">Home</span></button>
+    <button type="button" role="tab" id="t-console" aria-controls="s-console" aria-selected="false"><span lang="es">Consola</span><span lang="en">Console</span></button>
+    <button type="button" role="tab" id="t-settings" aria-controls="s-settings" aria-selected="false"><span lang="es">Ajustes</span><span lang="en">Settings</span></button>
+  </div>
+  <div class="shot" role="tabpanel" id="s-home" aria-labelledby="t-home"><img lang="es" src="img/home-es.webp" width="920" height="800" alt="Pantalla principal" loading="lazy"><img lang="en" src="img/home-en.webp" width="920" height="800" alt="Main screen" loading="lazy"></div>
+  <div class="shot" role="tabpanel" id="s-console" aria-labelledby="t-console" hidden><img lang="es" src="img/console-es.webp" width="920" height="800" alt="Pantalla de la consola" loading="lazy"><img lang="en" src="img/console-en.webp" width="920" height="800" alt="Console screen" loading="lazy"></div>
+  <div class="shot" role="tabpanel" id="s-settings" aria-labelledby="t-settings" hidden><img lang="es" src="img/settings-es.webp" width="920" height="800" alt="Pantalla de ajustes" loading="lazy"><img lang="en" src="img/settings-en.webp" width="920" height="800" alt="Settings screen" loading="lazy"></div>
+</section>
+
+<!-- ============ HOW ============ -->
+<section class="wide" id="how">
+  <div class="section-head"><h2><span lang="es">De cero a jugando, en cuatro pasos</span><span lang="en">Zero to playing, in four steps</span></h2></div>
+  <div class="grid">
+      <div class="tile"><p class="stepn">01</p><h3><span lang="es">Crea un perfil</span><span lang="en">Create a profile</span></h3><p><span lang="es">Uno por cada juego.</span><span lang="en">One per game.</span></p></div>
+      <div class="tile"><p class="stepn">02</p><h3><span lang="es">Elige el .exe</span><span lang="en">Pick the .exe</span></h3><p><span lang="es">La carpeta Paks se detecta sola.</span><span lang="en">The Paks folder is detected for you.</span></p></div>
+      <div class="tile"><p class="stepn">03</p><h3><span lang="es">Añade tus mods</span><span lang="en">Add your mods</span></h3><p><span lang="es">Los originales se quedan donde estaban.</span><span lang="en">The originals stay where they were.</span></p></div>
+      <div class="tile"><p class="stepn">04</p><h3><span lang="es">Pulsa Jugar</span><span lang="en">Hit Play</span></h3><p><span lang="es">El launcher hace el resto.</span><span lang="en">The launcher does the rest.</span></p></div>
   </div>
 </section>
 
 <!-- ============ CTA ============ -->
-<section class="cta-section" id="help">
-  <div>
-    <div class="cta-card">
-      <div>
-        <h2><span lang="es">¿Dudas al configurar un perfil?</span><span lang="en">Stuck setting up a profile?</span></h2>
-        <p><span lang="es">La sección de ayuda explica dónde encontrar el .exe y la carpeta Paks de cada juego, y cómo evitar falsos positivos del antivirus.</span><span lang="en">The help section covers finding each game's .exe and Paks folder, and avoiding antivirus false positives.</span></p>
-      </div>
-      <a class="btn big" href="help.html"><span lang="es">Ir a Ayuda</span><span lang="en">Go to Help</span></a>
+<section class="wide" id="help">
+  <div class="cta-card">
+    <div>
+      <h2><span lang="es">¿Dudas al configurar un perfil?</span><span lang="en">Stuck setting up a profile?</span></h2>
+      <p><span lang="es">La ayuda explica dónde está el .exe, la carpeta Paks y qué hacer si el antivirus se queja.</span><span lang="en">The help page covers where to find the .exe and the Paks folder, and what to do if your antivirus complains.</span></p>
     </div>
+    <a class="btn big" href="help.html"><span lang="es">Ir a Ayuda</span><span lang="en">Go to Help</span></a>
   </div>
 </section>
-  </main>
-</div>
-</div>
+</main>
 
 <footer>
   <div class="wrap foot-row">
@@ -359,6 +303,27 @@ footer{padding:36px 0;color:var(--muted);font-size:13.5px}
     }, { rootMargin: '-40% 0px -55% 0px', threshold: 0 });
     sections.forEach(function (s) { observer.observe(s); });
   }
+})();
+
+(function () {
+  var tabs = Array.prototype.slice.call(document.querySelectorAll('.tabs [role="tab"]'));
+  function pick(tab, focus) {
+    tabs.forEach(function (t) {
+      var on = t === tab;
+      t.setAttribute('aria-selected', String(on));
+      t.tabIndex = on ? 0 : -1;
+      document.getElementById(t.getAttribute('aria-controls')).hidden = !on;
+    });
+    if (focus) tab.focus();
+  }
+  tabs.forEach(function (t, i) {
+    t.addEventListener('click', function () { pick(t); });
+    t.addEventListener('keydown', function (e) {
+      var d = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0;
+      if (d) pick(tabs[(i + d + tabs.length) % tabs.length], true);
+    });
+  });
+  pick(tabs[0]);
 })();
 </script>
 </body>

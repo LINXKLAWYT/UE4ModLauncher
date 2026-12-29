@@ -113,6 +113,8 @@ button.btn{font:inherit;font-weight:700}
 .md h3.cl:first-child{margin-top:0}
 
 </style>
+<link rel="stylesheet" href="site.css">
+<link rel="icon" href="img/logo.webp" type="image/webp">
 </head>
 <body>
 
@@ -138,6 +140,13 @@ button.btn{font:inherit;font-weight:700}
   </div>
 </header>
 
+<header class="page-head">
+  <div class="wrap">
+    <h1><span lang="es">Descarga UE4 Mod Launcher</span><span lang="en">Download UE4 Mod Launcher</span></h1>
+    <p class="lead"><span lang="es">Un solo archivo para Windows de 64 bits. Sin instalación y gratis.</span><span lang="en">A single file for 64-bit Windows. No installation, and free.</span></p>
+  </div>
+</header>
+
 <div class="shell">
   <aside class="sidebar">
     <p class="sidebar-label"><span lang="es">En esta página</span><span lang="en">On this page</span></p>
@@ -149,46 +158,40 @@ button.btn{font:inherit;font-weight:700}
   </aside>
 
   <main>
-    <h1><span lang="es">Descargar UE4 Mod Launcher</span><span lang="en">Download UE4 Mod Launcher</span></h1>
     <ul class="jump" id="idx-chips">
       <li><a class="navlink" href="#install"><span lang="es">Cómo instalar</span><span lang="en">How to install</span></a></li>
     </ul>
 
-    <section id="install">
-      <div lang="es">
-        <h2>Cómo instalar</h2>
-        <ol>
-          <li>Descarga la versión que quieras en uno de los botones de abajo.</li>
-          <li>Abre <code>UE4ModLauncher.exe</code>: no necesita instalación.</li>
-          <li>Crea un perfil e indica el .exe y la carpeta Paks del juego. Si no sabes dónde están, mira la <a href="help.html">guía de ayuda</a>.</li>
-        </ol>
-        <div class="note dl-note"><p>Si el antivirus bloquea la descarga o el programa, casi siempre es un falso positivo. Cómo solucionarlo está en la <a href="help.html#av">sección del antivirus</a>; hazlo solo con archivos descargados desde esta página o desde el repositorio oficial.</p></div>
-      </div>
-      <div lang="en">
-        <h2>How to install</h2>
-        <ol>
-          <li>Download the version you want with one of the buttons below.</li>
-          <li>Open <code>UE4ModLauncher.exe</code>: it needs no installation.</li>
-          <li>Create a profile and point it at the game's .exe and Paks folder. If you don't know where they are, see the <a href="help.html">help guide</a>.</li>
-        </ol>
-        <div class="note dl-note"><p>If your antivirus blocks the download or the program, it is almost always a false positive. The fix is in the <a href="help.html#av">antivirus section</a>; only do it with files downloaded from this page or the official repository.</p></div>
-      </div>
-    </section>
-
     <!-- Las versiones se generan solas en el navegador a partir de las releases de GitHub
          (tags con el formato V1.2 o V1.6.1). Ver el script de abajo. -->
-    <div class="rel-tools">
-      <button type="button" class="btn outline" id="rel-reload">
-        <span lang="es">Recargar versiones</span><span lang="en">Reload versions</span>
-      </button>
-      <span class="rel-note" id="rel-updated" aria-live="polite"></span>
-    </div>
-
     <div id="releases">
       <p class="todo" id="rel-status"><span lang="es">Cargando versiones…</span><span lang="en">Loading versions…</span></p>
       <noscript>
         <p><a class="btn" href="https://github.com/LINXKLAWYT/UE4ModLauncher/releases" target="_blank" rel="noopener"><span lang="es">Ver las versiones en GitHub</span><span lang="en">See the versions on GitHub</span></a></p>
       </noscript>
+    </div>
+
+    <section id="install">
+      <h2><span lang="es">Cómo instalar</span><span lang="en">How to install</span></h2>
+      <div class="grid">
+        <div class="tile"><p class="stepn">01</p><h3><span lang="es">Descárgalo</span><span lang="en">Download it</span></h3><p><span lang="es">Guarda <code>UE4ModLauncher.exe</code> en la carpeta que quieras.</span><span lang="en">Save <code>UE4ModLauncher.exe</code> in any folder.</span></p></div>
+        <div class="tile"><p class="stepn">02</p><h3><span lang="es">Ábrelo</span><span lang="en">Open it</span></h3><p><span lang="es">No necesita instalación ni permisos de administrador.</span><span lang="en">It needs no installation and no administrator rights.</span></p></div>
+        <div class="tile"><p class="stepn">03</p><h3><span lang="es">Crea un perfil</span><span lang="en">Create a profile</span></h3><p><span lang="es">Elige el .exe del juego. Si no sabes dónde está, mira la <a href="help.html">ayuda</a>.</span><span lang="en">Pick the game&#39;s .exe. If you don&#39;t know where it is, see the <a href="help.html">help page</a>.</span></p></div>
+      </div>
+      <div class="note dl-note" lang="es"><p>Si el antivirus bloquea la descarga o el programa, casi siempre es un falso positivo. Cómo solucionarlo está en la <a href="help.html#av">sección del antivirus</a>; hazlo solo con archivos descargados desde esta página o desde el repositorio oficial.</p></div>
+      <div class="note dl-note" lang="en"><p>If your antivirus blocks the download or the program, it is almost always a false positive. The fix is in the <a href="help.html#av">antivirus section</a>; only do it with files downloaded from this page or the official repository.</p></div>
+    </section>
+
+    <section id="older-box" hidden>
+      <h2><span lang="es">Versiones anteriores</span><span lang="en">Previous versions</span></h2>
+      <div id="older"></div>
+    </section>
+
+    <div class="rel-tools">
+      <button type="button" class="btn outline" id="rel-reload">
+        <span lang="es">Recargar versiones</span><span lang="en">Reload versions</span>
+      </button>
+      <span class="rel-note" id="rel-updated" aria-live="polite"></span>
     </div>
 
     <section class="cta">
@@ -388,7 +391,7 @@ button.btn{font:inherit;font-weight:700}
     data.sort(function (a, b) { return b.major - a.major || b.minor - a.minor || (b.patch || 0) - (a.patch || 0); });
     var holder = document.getElementById('releases');
     var side = document.getElementById('idx-side'), chips = document.getElementById('idx-chips');
-    var html = '', idx = '';
+    var html = '', older = '', idx = '';
     clearIndex();
 
     data.forEach(function (r, i) {
@@ -405,13 +408,18 @@ button.btn{font:inherit;font-weight:700}
       if (i === 0 && !r.pre) badge += '<span class="badge">' + bi('Última', 'Latest') + '</span>';
       if (r.pre) badge += '<span class="badge">' + bi('Pre-lanzamiento', 'Pre-release') + '</span>';
 
-      html += '<section id="' + id + '">'
-        + '<div class="ver-head"><h2>' + bi('Versión ' + ver, 'Version ' + ver) + badge + date + '</h2>'
-        + '<a class="btn" href="' + esc(downloadUrl(r.tag)) + '">' + bi('Descargar ' + ver, 'Download ' + ver) + '</a></div>'
-        + '<h3 class="cl">' + bi('Cambios', 'Changelog') + '</h3>'
-        + '<div class="md" lang="es">' + (nEs || '<p class="todo">Sin notas para esta versión.</p>') + '</div>'
-        + '<div class="md" lang="en">' + (nEn || '<p class="todo">No notes for this version.</p>') + '</div>'
-        + '</section>';
+      var body = '<div class="md" lang="es">' + (nEs || '<p class="todo">Sin notas para esta versión.</p>') + '</div>'
+        + '<div class="md" lang="en">' + (nEn || '<p class="todo">No notes for this version.</p>') + '</div>';
+      var button = '<a class="btn' + (i ? ' outline' : ' big') + '" href="' + esc(downloadUrl(r.tag)) + '">' + bi('Descargar ' + ver, 'Download ' + ver) + '</a>';
+      if (i === 0) {
+        html += '<section id="' + id + '" class="latest"><div class="latest-top"><div>'
+          + '<h2>' + bi('Versión ' + ver, 'Version ' + ver) + badge + '</h2>' + date + button + '</div>'
+          + '<div class="latest-img" aria-hidden="true"><img lang="es" src="img/home-es.webp" width="920" height="800" alt=""><img lang="en" src="img/home-en.webp" width="920" height="800" alt=""></div></div>'
+          + '<div class="latest-notes"><h3 class="cl">' + bi('Novedades', 'What is new') + '</h3>' + body + '</div></section>';
+      } else {
+        older += '<details class="acc" id="' + id + '"><summary>' + bi('Versión ' + ver, 'Version ' + ver) + badge + date + '</summary>'
+          + '<div class="acc-body">' + button + body + '</div></details>';
+      }
       idx += '<li data-dyn="1"><a class="navlink" href="#' + id + '">' + bi('Versión ' + ver, 'Version ' + ver) + '</a></li>';
     });
 
@@ -419,8 +427,11 @@ button.btn{font:inherit;font-weight:700}
       html = '<p class="todo">' + bi('Todavía no hay versiones publicadas.', 'No versions have been published yet.') + '</p>';
     }
     holder.innerHTML = html;
-    side.insertAdjacentHTML('beforeend', idx);
-    chips.insertAdjacentHTML('beforeend', idx);
+    document.getElementById('older').innerHTML = older;
+    document.getElementById('older-box').hidden = !older;
+    openTarget();
+    side.insertAdjacentHTML('afterbegin', idx);
+    chips.insertAdjacentHTML('afterbegin', idx);
     initSpy();
     if (location.hash && location.hash.length > 1) {
       var el = null;
@@ -429,7 +440,16 @@ button.btn{font:inherit;font-weight:700}
     }
   }
 
+  // Un enlace a una versión antigua (#v1-5) abre su desplegable.
+  function openTarget() {
+    var el = location.hash.length > 1 ? document.getElementById(location.hash.slice(1)) : null;
+    if (el && el.tagName === 'DETAILS') { el.open = true; el.scrollIntoView(); }
+  }
+  window.addEventListener('hashchange', openTarget);
+
   function clearIndex() {
+    document.getElementById('older').innerHTML = '';
+    document.getElementById('older-box').hidden = true;
     document.querySelectorAll('#idx-side [data-dyn], #idx-chips [data-dyn]').forEach(function (li) { li.remove(); });
   }
 

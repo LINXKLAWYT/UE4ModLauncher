@@ -93,6 +93,8 @@ footer{padding:36px 0;color:var(--muted);font-size:13.5px}
 .foot-links a{color:var(--muted);text-decoration:none}
 .foot-links a:hover{color:var(--ink)}
 </style>
+<link rel="stylesheet" href="site.css">
+<link rel="icon" href="img/logo.webp" type="image/webp">
 </head>
 <body>
 
@@ -118,6 +120,20 @@ footer{padding:36px 0;color:var(--muted);font-size:13.5px}
   </div>
 </header>
 
+<header class="page-head">
+  <div class="wrap">
+    <h1><span lang="es">¿En qué te ayudamos?</span><span lang="en">What do you need help with?</span></h1>
+    <p class="lead"><span lang="es">Encuentra lo que el launcher te pide y soluciona los problemas más comunes.</span><span lang="en">Find what the launcher asks for and fix the most common problems.</span></p>
+    <div class="topics">
+      <a class="topic" href="#exe"><b><span lang="es">El .exe del juego</span><span lang="en">The game .exe</span></b><span class="t-sub"><span lang="es">Dónde está en Steam, Epic y otras tiendas</span><span lang="en">Where it is on Steam, Epic and other stores</span></span></a>
+      <a class="topic" href="#paks"><b><span lang="es">La carpeta Paks</span><span lang="en">The Paks folder</span></b><span class="t-sub"><span lang="es">Qué es y cómo encontrarla</span><span lang="en">What it is and how to find it</span></span></a>
+      <a class="topic" href="#data"><b><span lang="es">Perfiles y mods</span><span lang="en">Profiles and mods</span></b><span class="t-sub"><span lang="es">Dónde guarda tus cosas el launcher</span><span lang="en">Where the launcher keeps your things</span></span></a>
+      <a class="topic" href="#uuu"><b><span lang="es">Consola en el juego</span><span lang="en">In-game console</span></b><span class="t-sub"><span lang="es">La del launcher, el UUU y sus problemas</span><span lang="en">The launcher's, UUU and troubleshooting</span></span></a>
+      <a class="topic" href="#av"><b><span lang="es">Errores del antivirus</span><span lang="en">Antivirus errors</span></b><span class="t-sub"><span lang="es">Qué hacer si lo bloquea o lo borra</span><span lang="en">What to do if it is blocked or deleted</span></span></a>
+    </div>
+  </div>
+</header>
+
 <div class="shell">
   <aside class="sidebar">
     <p class="sidebar-label"><span lang="es">En esta página</span><span lang="en">On this page</span></p>
@@ -126,23 +142,18 @@ footer{padding:36px 0;color:var(--muted);font-size:13.5px}
         <li><a class="navlink" href="#exe"><span lang="es">El .exe del juego</span><span lang="en">The game .exe</span></a></li>
         <li><a class="navlink" href="#paks"><span lang="es">La carpeta Paks</span><span lang="en">The Paks folder</span></a></li>
         <li><a class="navlink" href="#data"><span lang="es">Perfiles y mods</span><span lang="en">Profiles and mods</span></a></li>
-        <li><a class="navlink" href="#uuu"><span lang="es">Universal UE4 Unlocker</span><span lang="en">Universal UE4 Unlocker</span></a></li>
+        <li><a class="navlink" href="#uuu"><span lang="es">Consola en el juego</span><span lang="en">In-game console</span></a></li>
         <li><a class="navlink" href="#av"><span lang="es">Errores del antivirus</span><span lang="en">Antivirus errors</span></a></li>
       </ul>
     </nav>
   </aside>
 
   <main>
-    <h1><span lang="es">Encuentra lo que el launcher te pide</span><span lang="en">Find what the launcher asks for</span></h1>
-    <p class="lead">
-      <span lang="es">Guía para localizar el ejecutable del juego, su carpeta Paks y tus perfiles, y para solucionar los bloqueos del antivirus.</span>
-      <span lang="en">A guide to locating the game's executable, its Paks folder and your profiles, and to fixing antivirus blocks.</span>
-    </p>
     <ul class="jump">
       <li><a class="navlink" href="#exe"><span lang="es">El .exe del juego</span><span lang="en">The game .exe</span></a></li>
       <li><a class="navlink" href="#paks"><span lang="es">La carpeta Paks</span><span lang="en">The Paks folder</span></a></li>
       <li><a class="navlink" href="#data"><span lang="es">Perfiles y mods</span><span lang="en">Profiles and mods</span></a></li>
-      <li><a class="navlink" href="#uuu"><span lang="es">Universal UE4 Unlocker</span><span lang="en">Universal UE4 Unlocker</span></a></li>
+      <li><a class="navlink" href="#uuu"><span lang="es">Consola en el juego</span><span lang="en">In-game console</span></a></li>
       <li><a class="navlink" href="#av"><span lang="es">Errores del antivirus</span><span lang="en">Antivirus errors</span></a></li>
     </ul>
 
@@ -151,6 +162,7 @@ footer{padding:36px 0;color:var(--muted);font-size:13.5px}
       <div lang="es">
         <h2>El .exe del juego</h2>
         <p class="sub">Es el archivo que se elige en el campo del ejecutable del perfil. Prueba el método que corresponda a dónde tienes el juego.</p>
+        <div class="cards">
         <div class="card">
           <h3>Steam</h3>
           <ol>
@@ -176,11 +188,13 @@ footer{padding:36px 0;color:var(--muted);font-size:13.5px}
             <li>Ve a la pestaña <b>Detalles</b>, haz clic derecho en el proceso del juego y elige <b>Abrir la ubicación del archivo</b>.</li>
           </ol>
         </div>
+        </div>
         <div class="note"><p>En muchos juegos UE4 hay un .exe en la carpeta principal y el ejecutable real en <code>NombreJuego\Binaries\Win64\NombreJuego-Win64-Shipping.exe</code>. Elige el que arranca el juego; si con uno no funciona, prueba con el otro.</p></div>
       </div>
       <div lang="en">
         <h2>The game .exe</h2>
         <p class="sub">This is the file you pick in the profile's executable field. Use the method that matches where the game is installed.</p>
+        <div class="cards">
         <div class="card">
           <h3>Steam</h3>
           <ol>
@@ -206,6 +220,7 @@ footer{padding:36px 0;color:var(--muted);font-size:13.5px}
             <li>Go to the <b>Details</b> tab, right-click the game's process and choose <b>Open file location</b>.</li>
           </ol>
         </div>
+        </div>
         <div class="note"><p>Many UE4 games have an .exe in the main folder and the real executable at <code>GameName\Binaries\Win64\GameName-Win64-Shipping.exe</code>. Pick the one that starts the game; if one doesn't work, try the other.</p></div>
       </div>
     </section>
@@ -217,17 +232,24 @@ footer{padding:36px 0;color:var(--muted);font-size:13.5px}
         <p class="sub">Está dentro de la carpeta del juego y contiene los archivos <code>.pak</code> del propio juego. El launcher se encarga de crear y usar la carpeta <code>~mods</code> por ti.</p>
         <p>La ruta suele tener esta forma:</p>
         <p><span class="path" tabindex="0" role="button" title="Clic para copiar">NombreJuego\Content\Paks</span></p>
-        <h3>Desde la carpeta del .exe</h3>
+        <div class="tree" aria-hidden="true"><div>NombreJuego\</div><div class="l1">NombreJuego.exe</div><div class="l1">NombreJuego\</div><div class="l2">Binaries\Win64\</div><div class="l2">Content\</div><div class="l3 hit">Paks\ <i>← esta es la que buscas</i></div><div class="l4 dim">~mods\ <i>← la crea el launcher</i></div></div>
+        <div class="cards">
+        <div class="card">
+          <h3>Desde la carpeta del .exe</h3>
         <ul>
           <li>Si el .exe está en la carpeta principal, entra en <code>NombreJuego</code> → <code>Content</code> → <code>Paks</code>.</li>
           <li>Si estás en <code>Binaries\Win64</code>, sube dos carpetas hasta <code>NombreJuego</code> y entra en <code>Content</code> → <code>Paks</code>.</li>
         </ul>
-        <h3>Si no la encuentras</h3>
+        </div>
+        <div class="card">
+          <h3>Si no la encuentras</h3>
         <ol>
           <li>Abre la carpeta principal del juego en el Explorador.</li>
           <li>Escribe <code>*.pak</code> en el buscador de arriba a la derecha y espera.</li>
           <li>Clic derecho en cualquier resultado → <b>Abrir la ubicación del archivo</b>. Esa es la carpeta Paks.</li>
         </ol>
+        </div>
+        </div>
         <p>Para copiar la ruta: haz clic en la barra de direcciones del Explorador, pulsa <code>Ctrl + C</code> y pégala en el launcher.</p>
       </div>
       <div lang="en">
@@ -235,17 +257,24 @@ footer{padding:36px 0;color:var(--muted);font-size:13.5px}
         <p class="sub">It lives inside the game's folder and holds the game's own <code>.pak</code> files. The launcher creates and uses the <code>~mods</code> folder for you.</p>
         <p>The path usually looks like this:</p>
         <p><span class="path" tabindex="0" role="button" title="Click to copy">GameName\Content\Paks</span></p>
-        <h3>From the .exe folder</h3>
+        <div class="tree" aria-hidden="true"><div>GameName\</div><div class="l1">GameName.exe</div><div class="l1">GameName\</div><div class="l2">Binaries\Win64\</div><div class="l2">Content\</div><div class="l3 hit">Paks\ <i>← this is the one you want</i></div><div class="l4 dim">~mods\ <i>← created by the launcher</i></div></div>
+        <div class="cards">
+        <div class="card">
+          <h3>From the .exe folder</h3>
         <ul>
           <li>If the .exe is in the main folder, open <code>GameName</code> → <code>Content</code> → <code>Paks</code>.</li>
           <li>If you are in <code>Binaries\Win64</code>, go up two folders to <code>GameName</code> and open <code>Content</code> → <code>Paks</code>.</li>
         </ul>
-        <h3>If you can't find it</h3>
+        </div>
+        <div class="card">
+          <h3>If you can't find it</h3>
         <ol>
           <li>Open the game's main folder in File Explorer.</li>
           <li>Type <code>*.pak</code> in the search box at the top right and wait.</li>
           <li>Right-click any result → <b>Open file location</b>. That is the Paks folder.</li>
         </ol>
+        </div>
+        </div>
         <p>To copy the path: click File Explorer's address bar, press <code>Ctrl + C</code> and paste it into the launcher.</p>
       </div>
     </section>
@@ -274,44 +303,25 @@ footer{padding:36px 0;color:var(--muted);font-size:13.5px}
       </div>
     </section>
 
-    <!-- ============ UUU ============ -->
+    <!-- ============ CONSOLA ============ -->
     <section id="uuu">
       <div lang="es">
-        <h2>Universal UE4 Unlocker (UUU)</h2>
-        <p class="sub">Si activas el UUU en un perfil, el launcher abre su programa (<code>UuuClient.exe</code>) junto con el juego. El launcher no lo incluye ni lo descarga automáticamente.</p>
-        <div class="card">
-          <h3>¿De dónde se descarga?</h3>
-          <p>Descarga el Universal UE4 Unlocker desde su página oficial de FRAMED:</p>
-          <p><a class="btn" href="https://framedsc.com/GeneralGuides/universal_ue4_consoleunlocker.htm" target="_blank" rel="noopener">Abrir página oficial de UUU</a></p>
-          <p>La página indica que los binarios del UUU v3 se distribuyen únicamente desde FRAMED. Actualmente muestra <b>Universal UE4 Unlocker v3.0.21</b>.</p>
-        </div>
-        <h3>Después de descargarlo</h3>
-        <ol>
-          <li>Descarga el ZIP desde la página oficial de FRAMED y extráelo en una carpeta.</li>
-          <li>En el perfil del launcher, activa la opción de <b>Universal UE4 Unlocker (UUU)</b>.</li>
-          <li>Pulsa <b>Buscar</b> y selecciona <code>UuuClient.exe</code> dentro de la carpeta que has extraído. Si seleccionas el <code>.dll</code>, el launcher busca el programa que está a su lado.</li>
-          <li>Inicia el juego desde el launcher. Se abrirá también el UUU (Windows puede pedirte permiso de administrador): elige el proceso del juego e inyecta el DLL desde su ventana.</li>
-        </ol>
-        <div class="note"><p><b>No redistribuyas el DLL ni el resto de binarios del UUU dentro de este proyecto.</b> El launcher solo guarda la ruta y abre el programa que tú has descargado; la inyección la hace el propio UUU.</p></div>
+        <h2>Consola en el juego</h2>
+        <p class="sub">En los ajustes de cada perfil eliges qué consola usar: ninguna, la del launcher o el UUU.</p>
+        <div class="shot"><img src="img/console-es.webp" width="920" height="800" alt="Pantalla de la consola del launcher" loading="lazy"></div>
+        <div class="card"><h3>La consola del launcher</h3><ol><li>En <b>Consola en el juego</b>, elige <b>Launcher</b> y la tecla que quieras.</li><li>Pulsa <b>Jugar</b>. La primera vez se descarga su motor, UE4SS (software libre, unos 9 MB, de su GitHub oficial). No se instala nada en el juego.</li><li>En el juego, pulsa la tecla (<b>F10</b> por defecto) y escribe el comando. Púlsala dos veces para verla en grande.</li><li>También puedes enviar comandos desde la pestaña <b>Consola</b> del launcher.</li></ol></div>
+        <div class="card"><h3>El UUU</h3><ol><li>Descárgalo de su <a href="https://framedsc.com/GeneralGuides/universal_ue4_consoleunlocker.htm" target="_blank" rel="noopener">página oficial</a> y extráelo en una carpeta.</li><li>En <b>Consola en el juego</b>, elige <b>UUU</b> y pulsa <b>Buscar</b>.</li><li>Selecciona <code>UniversalUE4Unlocker.dll</code> y el launcher lo inyectará al jugar. Si prefieres hacerlo a mano, selecciona <code>UuuClient.exe</code> y se abrirá su programa.</li></ol></div>
+        <div class="card"><h3>Si no funciona</h3><ul><li><b>La tecla no hace nada:</b> espera a que se vea el menú del juego o prueba con otra tecla.</li><li><b>El juego no ha permitido cargarla:</b> si el juego se ejecuta como administrador, abre también el launcher como administrador.</li><li><b>La ha bloqueado el antivirus:</b> cargar un .dll en otro programa es algo que muchos antivirus vigilan. Mira el apartado del antivirus.</li><li>Algunos juegos no aceptan ciertos comandos, como <code>god</code> o <code>fly</code>.</li></ul></div>
+        <div class="note"><p><b>Solo para juegos de un jugador.</b> Si el juego lleva anti-cheat (Easy Anti-Cheat, BattlEye…), el launcher no carga ninguna consola, porque podrían banearte.</p></div>
       </div>
-
       <div lang="en">
-        <h2>Universal UE4 Unlocker (UUU)</h2>
-        <p class="sub">If you enable UUU in a profile, the launcher opens its program (<code>UuuClient.exe</code>) together with the game. The launcher does not include it or download it automatically.</p>
-        <div class="card">
-          <h3>Where do I download it?</h3>
-          <p>Download the Universal UE4 Unlocker from its official FRAMED page:</p>
-          <p><a class="btn" href="https://framedsc.com/GeneralGuides/universal_ue4_consoleunlocker.htm" target="_blank" rel="noopener">Open official UUU page</a></p>
-          <p>The page states that the UUU v3 binaries are distributed only from FRAMED. It currently lists <b>Universal UE4 Unlocker v3.0.21</b>.</p>
-        </div>
-        <h3>After downloading it</h3>
-        <ol>
-          <li>Download the ZIP from the official FRAMED page and extract it to a folder.</li>
-          <li>In the launcher's profile, enable the <b>Universal UE4 Unlocker (UUU)</b> option.</li>
-          <li>Click <b>Browse</b> and select <code>UuuClient.exe</code> from the extracted folder. If you select the <code>.dll</code>, the launcher looks for the program next to it.</li>
-          <li>Launch the game from the launcher. UUU opens too (Windows may ask for administrator permission): pick the game's process and inject the DLL from its window.</li>
-        </ol>
-        <div class="note"><p><b>Do not redistribute the UUU DLL or its other binaries inside this project.</b> The launcher only stores the path and opens the program you downloaded; UUU itself does the injection.</p></div>
+        <h2>In-game console</h2>
+        <p class="sub">In each profile's settings you choose which console to use: none, the launcher's or UUU.</p>
+        <div class="shot"><img src="img/console-en.webp" width="920" height="800" alt="The launcher's console screen" loading="lazy"></div>
+        <div class="card"><h3>The launcher's console</h3><ol><li>Under <b>In-game console</b>, choose <b>Launcher</b> and the key you want.</li><li>Hit <b>Play</b>. The first time, it downloads its engine, UE4SS (free software, about 9 MB, from its official GitHub). Nothing is installed in the game.</li><li>In the game, press the key (<b>F10</b> by default) and type the command. Press it twice for the large view.</li><li>You can also send commands from the launcher's <b>Console</b> tab.</li></ol></div>
+        <div class="card"><h3>UUU</h3><ol><li>Download it from its <a href="https://framedsc.com/GeneralGuides/universal_ue4_consoleunlocker.htm" target="_blank" rel="noopener">official page</a> and extract it to a folder.</li><li>Under <b>In-game console</b>, choose <b>UUU</b> and click <b>Browse</b>.</li><li>Select <code>UniversalUE4Unlocker.dll</code> and the launcher will inject it when you play. If you would rather do it by hand, select <code>UuuClient.exe</code> and its program will open.</li></ol></div>
+        <div class="card"><h3>If it does not work</h3><ul><li><b>The key does nothing:</b> wait until the game's menu shows, or try another key.</li><li><b>The game did not allow it:</b> if the game runs as administrator, open the launcher as administrator too.</li><li><b>Your antivirus blocked it:</b> many antivirus programs watch for a .dll being loaded into another program. See the antivirus section.</li><li>Some games do not accept certain commands, such as <code>god</code> or <code>fly</code>.</li></ul></div>
+        <div class="note"><p><b>Single-player games only.</b> If the game has an anti-cheat (Easy Anti-Cheat, BattlEye…), the launcher does not load any console, because you could get banned.</p></div>
       </div>
     </section>
 
@@ -321,70 +331,70 @@ footer{padding:36px 0;color:var(--muted);font-size:13.5px}
         <h2>Errores del antivirus</h2>
         <p class="sub">Si el antivirus borra, bloquea o pone en cuarentena el launcher, casi siempre es un falso positivo: el programa no está firmado digitalmente, y mueve archivos y abre otros programas, algo que los antivirus vigilan.</p>
         <div class="note"><p><b>Hazlo solo con el archivo descargado del repositorio oficial de GitHub.</b> Si lo conseguiste en otro sitio, no lo excluyas. Es mejor añadir una exclusión que desactivar el antivirus por completo.</p></div>
-
-        <h3>Opción 1 (recomendada): añadir una exclusión en Windows</h3>
-        <ol>
+        <details class="acc" open><summary>Opción 1 (recomendada): añadir una exclusión en Windows</summary><div class="acc-body">
+<ol>
           <li>Abre <b>Inicio</b> y busca <b>Seguridad de Windows</b>.</li>
           <li>Entra en <b>Protección antivirus y contra amenazas</b> → <b>Administrar la configuración</b>.</li>
           <li>Baja hasta <b>Exclusiones</b> y pulsa <b>Agregar o quitar exclusiones</b>.</li>
           <li>Pulsa <b>Agregar una exclusión</b> → <b>Carpeta</b> y elige la carpeta donde está <code>UE4ModLauncher.exe</code>.</li>
           <li>Repite el paso 4 con <code>%LOCALAPPDATA%\UE4ModLauncher</code>.</li>
         </ol>
-
-        <h3>Si ya lo borró o lo puso en cuarentena</h3>
-        <ol>
+        </div></details>
+        <details class="acc"><summary>Si ya lo borró o lo puso en cuarentena</summary><div class="acc-body">
+<ol>
           <li>En <b>Protección antivirus y contra amenazas</b> abre <b>Historial de protección</b>.</li>
           <li>Selecciona el aviso del launcher, pulsa <b>Acciones</b> y elige <b>Permitir en el dispositivo</b> (o <b>Restaurar</b>).</li>
           <li>Si el archivo ya no está, vuelve a descargarlo tras añadir la exclusión.</li>
         </ol>
-
-        <h3>Si aparece «Windows protegió tu PC»</h3>
-        <p>Es SmartScreen. Pulsa <b>Más información</b> y luego <b>Ejecutar de todas formas</b>.</p>
-
-        <h3>Opción 2: desactivar la protección un rato</h3>
-        <ol>
+        </div></details>
+        <details class="acc"><summary>Si aparece «Windows protegió tu PC»</summary><div class="acc-body">
+<p>Es SmartScreen. Pulsa <b>Más información</b> y luego <b>Ejecutar de todas formas</b>.</p>
+        </div></details>
+        <details class="acc"><summary>Opción 2: desactivar la protección un rato</summary><div class="acc-body">
+<ol>
           <li>En <b>Protección antivirus y contra amenazas</b> → <b>Administrar la configuración</b>, desactiva <b>Protección en tiempo real</b>.</li>
           <li>Descarga o ejecuta el launcher.</li>
           <li>Vuelve a activarla en cuanto termines. Windows la reactiva sola pasado un tiempo o al reiniciar.</li>
         </ol>
-
-        <h3>Otros antivirus (Avast, AVG, Kaspersky, Norton, ESET, McAfee, Bitdefender…)</h3>
-        <p>Abre el programa y busca en sus ajustes <b>Exclusiones</b>, <b>Excepciones</b> o <b>Lista blanca</b>. Añade la carpeta del launcher y <code>%LOCALAPPDATA%\UE4ModLauncher</code>. Los nombres cambian según el programa.</p>
+        </div></details>
+        <details class="acc"><summary>Otros antivirus (Avast, AVG, Kaspersky, Norton, ESET, McAfee, Bitdefender…)</summary><div class="acc-body">
+<p>Abre el programa y busca en sus ajustes <b>Exclusiones</b>, <b>Excepciones</b> o <b>Lista blanca</b>. Añade la carpeta del launcher y <code>%LOCALAPPDATA%\UE4ModLauncher</code>. Los nombres cambian según el programa.</p>
+        </div></details>
       </div>
 
       <div lang="en">
         <h2>Antivirus errors</h2>
         <p class="sub">If your antivirus deletes, blocks or quarantines the launcher, it is almost always a false positive: the program isn't digitally signed, and it moves files and starts other programs, which antivirus software watches for.</p>
         <div class="note"><p><b>Only do this with the file downloaded from the official GitHub repository.</b> If you got it anywhere else, don't exclude it. Adding an exclusion is better than turning your antivirus off completely.</p></div>
-
-        <h3>Option 1 (recommended): add an exclusion in Windows</h3>
-        <ol>
+        <details class="acc" open><summary>Option 1 (recommended): add an exclusion in Windows</summary><div class="acc-body">
+<ol>
           <li>Open <b>Start</b> and search for <b>Windows Security</b>.</li>
           <li>Go to <b>Virus &amp; threat protection</b> → <b>Manage settings</b>.</li>
           <li>Scroll to <b>Exclusions</b> and click <b>Add or remove exclusions</b>.</li>
           <li>Click <b>Add an exclusion</b> → <b>Folder</b> and pick the folder containing <code>UE4ModLauncher.exe</code>.</li>
           <li>Repeat step 4 with <code>%LOCALAPPDATA%\UE4ModLauncher</code>.</li>
         </ol>
-
-        <h3>If it was already deleted or quarantined</h3>
-        <ol>
+        </div></details>
+        <details class="acc"><summary>If it was already deleted or quarantined</summary><div class="acc-body">
+<ol>
           <li>In <b>Virus &amp; threat protection</b> open <b>Protection history</b>.</li>
           <li>Select the launcher's alert, click <b>Actions</b> and choose <b>Allow on device</b> (or <b>Restore</b>).</li>
           <li>If the file is gone, download it again after adding the exclusion.</li>
         </ol>
-
-        <h3>If you see “Windows protected your PC”</h3>
-        <p>That is SmartScreen. Click <b>More info</b>, then <b>Run anyway</b>.</p>
-
-        <h3>Option 2: turn protection off for a while</h3>
-        <ol>
+        </div></details>
+        <details class="acc"><summary>If you see “Windows protected your PC”</summary><div class="acc-body">
+<p>That is SmartScreen. Click <b>More info</b>, then <b>Run anyway</b>.</p>
+        </div></details>
+        <details class="acc"><summary>Option 2: turn protection off for a while</summary><div class="acc-body">
+<ol>
           <li>In <b>Virus &amp; threat protection</b> → <b>Manage settings</b>, turn off <b>Real-time protection</b>.</li>
           <li>Download or run the launcher.</li>
           <li>Turn it back on as soon as you finish. Windows also re-enables it by itself after a while or on restart.</li>
         </ol>
-
-        <h3>Other antivirus programs (Avast, AVG, Kaspersky, Norton, ESET, McAfee, Bitdefender…)</h3>
-        <p>Open the program and look in its settings for <b>Exclusions</b>, <b>Exceptions</b> or <b>Whitelist</b>. Add the launcher's folder and <code>%LOCALAPPDATA%\UE4ModLauncher</code>. Names vary by program.</p>
+        </div></details>
+        <details class="acc"><summary>Other antivirus programs (Avast, AVG, Kaspersky, Norton, ESET, McAfee, Bitdefender…)</summary><div class="acc-body">
+<p>Open the program and look in its settings for <b>Exclusions</b>, <b>Exceptions</b> or <b>Whitelist</b>. Add the launcher's folder and <code>%LOCALAPPDATA%\UE4ModLauncher</code>. Names vary by program.</p>
+        </div></details>
       </div>
     </section>
   </main>
